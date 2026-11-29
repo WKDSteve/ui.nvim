@@ -572,13 +572,38 @@ describe("ui.slots panel and editor", function()
   describe("a long list", function()
     local COUNT = 600
 
-    --- Slots whose files are not there, named in the order of their numbers.
+    --- Slots whose files are not there, named in the order of their numbers. Written to disk ONCE: with the
+    --- `save_delay_ms = 0` of `start()` every add rewrote the whole growing file (600 adds: 2.2 s idle, 5.3 s with
+    --- the CPU twice oversubscribed, against 2 ms / 18 ms batched), and under the load of other suites the three
+    --- cases with the longest lists went past their timeouts (Gesamtlauf 2026-11-29). The cases test the panel,
+    --- not how the store writes.
     ---@param n integer
     local function add_missing_files(n)
+      local cfg = config.get()
+      local delay = cfg.save_delay_ms
+      cfg.save_delay_ms = 60 * 60 * 1000
       for i = 1, n do
         store.add({ kind = "file", path = dir .. "/gone/file" .. i .. ".txt" })
       end
+      cfg.save_delay_ms = delay
+      store.flush()
     end
+
+    it("builds its long lists with one write of the data file, and keeps them", function()
+      start()
+      local json = require("lib.nvim.fs.json")
+      local original = json.write
+      local writes = 0
+      json.write = function(...)
+        writes = writes + 1
+        return original(...)
+      end
+      add_missing_files(50)
+      json.write = original
+      assert.equals(1, writes)
+      assert.equals(50, #store.list())
+      assert.equals(0, config.get().save_delay_ms)
+    end)
 
     it(
       "shows every slot, looks closely only at the rows in view, and the rest on arrival",
