@@ -23,7 +23,8 @@ return {
   -- Guards (docs/GUARDS.md of testing.nvim). The suite passes fs, scheduled_error, prompt and
   -- deprecation without a single finding, so they are hard errors; a regression fails the run.
   guards = {
-    fs = "error",
+    -- TESTS/sheets/out holds the pictures of the `shot` steps (git-ignored)
+    fs = { mode = "error", allow = { "TESTS/sheets/out" } },
     scheduled_error = "error",
     prompt = "error",
     deprecation = "error",
@@ -39,7 +40,8 @@ return {
     -- `git init` / `rev-parse` / `for-each-ref` in a throwaway repo: the git_clickable spec checks the
     -- 'no commits yet' and 'git itself fails' messages against real git.
     -- `nvim --version` is the cheap long-lived terminal job of the tabline specs that open a terminal buffer.
-    spawn = { "git", "nvim" },
+    -- `node` draws the picture of a sheet's `shot` step (TESTS/sheets/kit-preset-hacker-shot.sheet.lua).
+    spawn = { "git", "nvim", "node" },
   },
   -- gated: a failed conformance check makes `scripts/test.sh conformance` exit 1 (docs/CONFORMANCE.md of testing.nvim)
   conformance = {

@@ -2,3 +2,4 @@ docs/map/
 .deps/
 .claude/worktrees/
 doc/tags
+TESTS/sheets/out/
