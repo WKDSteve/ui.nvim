@@ -176,7 +176,7 @@ modules.formatters` (`ellipsize_middle`, `ellipsize_path_components`,
 
 ## What can't be tested headless
 
-Left honestly out of scope, matching this repo's own existing practice of
+Left out of scope, matching this repo's own existing practice of
 not padding for a number:
 
 - **Real floating-window rendering appearance** (border glyphs, colors as
