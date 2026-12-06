@@ -1670,7 +1670,7 @@ describe("ui.kit.shortlist (promptless list + preview)", function()
     assert.is_true(h.results:is_valid(), "results surface is valid")
     assert.is_true(h.preview:is_valid(), "preview surface is valid")
 
-    -- preview sits above results (the whole point of the template)
+    -- preview sits above results (the point of the template)
     assert.is_true(
       vim.api.nvim_win_get_config(h.preview.winid).row
         < vim.api.nvim_win_get_config(h.results.winid).row,

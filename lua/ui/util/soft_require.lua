@@ -87,7 +87,7 @@ end
 --- Is `name` installed and on the runtimepath, WITHOUT loading it?
 ---
 --- `vim.loader.find` resolves the module to a file and stops there. That
---- distinction is the whole point of this function: `require` would answer
+--- distinction is the point of this function: `require` would answer
 --- the same question by executing the module, and a health check that
 --- loads ten lazy plugins to find out whether they exist has changed the
 --- session it was asked to describe -- registering their autocmds, keymaps
