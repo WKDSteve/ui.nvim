@@ -695,7 +695,7 @@ describe("ui.kit.chip", function()
 
   it("col_offset = 0 explicitly clears a previously set offset", function()
     -- `0` is truthy in Lua, and `sanitize_offset(0)` returns `0` unchanged
-    -- -- confirms the `opts.col_offset ~= nil` guard still lets an honest,
+    -- -- confirms the `opts.col_offset ~= nil` guard still lets an explicit,
     -- explicit `0` overwrite a previous nonzero value rather than being
     -- mistaken for "not passed this call".
     chip.mount({ id = "spec_a", text = "x", anchor = "bottom-left", col_offset = 5 })

@@ -84,7 +84,7 @@ end
 --- The address of a slot with its placeholders put in. A value is encoded,
 --- except when the placeholder is the whole start of the address (`{clip}`,
 --- `{clip}/path`): then it is the address itself, and the scheme check on the
---- result is what keeps it honest.
+--- result is what keeps it accurate.
 ---@param slot table
 ---@param rctx Ui.Slots.Ctx|nil
 ---@return string url
