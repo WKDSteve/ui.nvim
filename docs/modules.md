@@ -185,7 +185,7 @@ plugin could offer.
 runtime-analysis.telemetry instance (`known_namespaces()` non-empty), then
 turns red if any instrumented function called today has ever errored, or
 yellow if none have errored but one runs noticeably slow today (lifetime
-mean call time above 50ms) — otherwise green. "Today" is the closest honest
+mean call time above 50ms) — otherwise green. "Today" is the closest
 proxy this data supports: telemetry aggregates calls rather than
 timestamping each one, so this reads `Data.days[today]` for which functions
 were active, not a true "this second" signal.
