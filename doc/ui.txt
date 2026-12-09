@@ -61,7 +61,7 @@ which-key, Treesitter, Telescope, and so on all needed their own separate
 plugin specs in that host once NvChad's own bundle stopped providing them).
 
 Soft, each blanking only its own statusline segment: `nvim-web-devicons`,
-`gitsigns.nvim`, `casedesk.nvim`, `filetree.nvim`, `github_stats.nvim`,
+`gitsigns.nvim`, a case-folder plugin, `filetree.nvim`, `github_stats.nvim`,
 `runtime-analysis.nvim`, `recommender.nvim`, `sessions.nvim`, `sandbox.nvim`,
 `lazy.nvim`. `:checkhealth ui` reports each of them separately; the full
 table with links is docs/requirements.md.
@@ -373,10 +373,10 @@ throwing. |:checkhealth| reports the boot-time default, whether it is
 registered, and the actually active one (`ui.config.get_variant()`)
 separately -- they can differ after a runtime switch.
 
-This used to be six presets; `custom` (personal-plugin-coupled: casedesk.nvim,
-filetree.nvim) moved to docs/examples/personal-statusline-example.lua instead
-of staying a shipped preset, and `lspbased`/`custom_light` (the same segment
-set assembled two different ways) became one file, `lsp`.
+This used to be six presets; `custom` (personal-plugin-coupled: a case-folder
+plugin, filetree.nvim) moved to docs/examples/personal-statusline-example.lua
+instead of staying a shipped preset, and `lspbased`/`custom_light` (the same
+segment set assembled two different ways) became one file, `lsp`.
 
 `ui.config.variants` is the registry both the four shipped presets and any
 host-registered variant live in -- what `:UI variant`'s completion and
