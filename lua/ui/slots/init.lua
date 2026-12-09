@@ -27,6 +27,7 @@ local resolve = require("ui.slots.resolve")
 local store = require("ui.slots.store")
 local util = require("ui.slots.util")
 
+---@class Ui.Slots
 local M = {}
 
 local enabled = false

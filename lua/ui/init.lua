@@ -16,6 +16,7 @@
 
 local notify = require("lib.nvim.notify").create("[ui]")
 
+---@class Ui
 local M = {}
 
 --- Enable the selected submodules.

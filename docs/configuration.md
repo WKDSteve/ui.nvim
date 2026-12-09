@@ -173,6 +173,14 @@ command's value for that setting. Internally the two are layers of one
 `lib.lua.config` store: `setup` below `commands`, so a `setup()` that does
 not mention a value keeps the command's override for it.
 
+The same state is readable from Lua: `require("ui.context").go_to_context(n)`
+jumps to the n-th enclosing scope (what `:UI sticky up` calls; it returns
+whether the cursor moved), `describe_overrides()` returns what commands changed
+as one string (`depth 3, lines markdown 2`) or nil, `is_saved()` tells whether
+those changes are safely in the state file (`persist` on and the last write
+worked), `state_path()` returns the absolute path of that file, and `issues()`
+lists what the last `setup()` ignored.
+
 The file is treated as untrusted input and `state_file` as a path that may be
 wrong:
 
@@ -281,6 +289,11 @@ a table (`{ history_size = 200, min_level = vim.log.levels.INFO, timeouts =
 A level can also be named (`min_level = "warn"`, `timeouts = { error = 8000 }`);
 `timeouts` and `titles` are merged per level into the shipped ones.
 `:UI notify off` puts the previous handler back.
+
+From Lua, beyond `setup()` and `show_history()`: `require("ui.notify").history_lines()`
+returns the recorded notifications as viewer lines (newest first, a one-line
+placeholder when nothing was recorded), `clear_history()` forgets them (what
+`:UI notify clear` calls) and `issues()` lists what the last `setup()` ignored.
 
 The module `setup()`s of `ui.colorpicker`, `ui.keys`, `ui.menu`, `ui.notify`,
 `ui.windowpicker` and `ui.zen` (and `ui.vim_ui.enable()`) share one rule: every call starts from the
