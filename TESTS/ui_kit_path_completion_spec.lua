@@ -20,7 +20,13 @@
 --- they come under 'fileignorecase' and 'wildignorecase', and for non-ASCII names.
 
 local kit = require("ui.kit")
+local input = require("ui.kit.input")
 local api = vim.api
+
+-- Neovim 0.13 orders with path_cmp() instead of pathcmp(): the fixed orders below that spell out
+-- how pathcmp() treats combining marks hold up to 0.12; `check_like_getcompletion` (the code
+-- against the real getcompletion()) holds on every version.
+local PATHCMP = vim.fn.has("nvim-0.13") == 0
 local uv = vim.uv or vim.loop
 
 local MAX = 300
@@ -716,11 +722,20 @@ describe("path completion in a big directory", function()
       check_like_getcompletion(dir .. "/Ab")
       check_like_getcompletion(dir .. "/Abz")
       press_tab(dir .. "/Ab")
-      assert.same(
-        { dir .. "/Abex", dir .. "/Abe\204\136y", dir .. "/Abez" },
-        vim.list_slice(shown, 1, 3),
-        "between Abex and Abez, not behind Abez"
-      )
+      if input.orders_by_base_characters(vim.o.fileignorecase) then
+        assert.same(
+          { dir .. "/Abex", dir .. "/Abe\204\136y", dir .. "/Abez" },
+          vim.list_slice(shown, 1, 3),
+          "between Abex and Abez, not behind Abez"
+        )
+      else
+        -- Neovim 0.13 without 'fileignorecase': path_cmp() compares bytes, CC 88 behind "z"
+        assert.same(
+          { dir .. "/Abex", dir .. "/Abez", dir .. "/Abe\204\136y" },
+          vim.list_slice(shown, 1, 3),
+          "byte order on 0.13: behind Abez"
+        )
+      end
     end
   )
 
@@ -745,7 +760,11 @@ describe("path completion in a big directory", function()
     check_like_getcompletion(dir .. "/item_")
     press_tab(dir .. "/item_")
     assert.equals(0, getcompletion_calls, "the big list answers")
-    assert.equals(dir .. "/" .. marked, shown[7], "after item_005")
+    if input.orders_by_base_characters(vim.o.fileignorecase) then
+      assert.equals(dir .. "/" .. marked, shown[7], "after item_005")
+    else
+      assert.equals(dir .. "/" .. marked, shown[11], "byte order on 0.13: after item_009")
+    end
   end)
 
   --- <Tab> on `line` with `vim.fn.split` and `vim.fn.strchars` counted: only the calls whose
@@ -845,8 +864,15 @@ describe("path completion in a big directory", function()
           tostring(case[2])
         )
         assert.equals(0, getcompletion_calls, label .. ": the big list answers")
-        assert.equals(1, splits, label .. ": the marked name alone was taken apart")
-        assert.equals(dir .. "/" .. MARKED_CYRILLIC, shown[7], label .. ": after kir_005")
+        if input.orders_by_base_characters(case[1]) then
+          assert.equals(1, splits, label .. ": the marked name alone was taken apart")
+          assert.equals(dir .. "/" .. MARKED_CYRILLIC, shown[7], label .. ": after kir_005")
+        else
+          -- Neovim 0.13 without 'fileignorecase': byte order, nothing taken apart, and the
+          -- mark (CC 81) sorts behind every digit: after kir_009
+          assert.equals(0, splits, label .. ": byte order takes no name apart")
+          assert.equals(dir .. "/" .. MARKED_CYRILLIC, shown[11], label .. ": after kir_009 (0.13)")
+        end
       end)
     end
     check_like_getcompletion(dir .. "/" .. CYRILLIC)
@@ -903,6 +929,11 @@ describe("path completion in a big directory", function()
       pending("this file system normalizes the names")
       return
     end
+    if not PATHCMP then
+      -- 0.13's path_cmp() takes the separator as one byte: the mark is a character of its own
+      check_like_getcompletion(dir .. "/")
+      return
+    end
     with_case_options(true, false, function()
       local expected = expected_list(dir .. "/")
       assert.equals(MAX, #expected, "more than a menu holds: the big list runs")
@@ -947,10 +978,12 @@ describe("path completion in a big directory", function()
       with_case_options(true, false, function()
         local expected = expected_list("")
         assert.equals(MAX, #expected, "more than a menu holds: the big list runs")
-        assert.is_false(
-          vim.tbl_contains(expected, mark .. "a_first"),
-          "getcompletion() puts it last"
-        )
+        if PATHCMP then
+          assert.is_false(
+            vim.tbl_contains(expected, mark .. "a_first"),
+            "getcompletion() puts it last"
+          )
+        end
       end)
       for _, case in ipairs(CASE_OPTIONS) do
         with_case_options(case[1], case[2], function()
