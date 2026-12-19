@@ -36,8 +36,7 @@ local STATUSES = require("ui.statusline.modules.tasks_counter.config").KNOWN_STA
 -- whitespace run from every byte inside it, so one line with 60 000 spaces
 -- froze the editor for seconds -- on the main thread, at every refresh (SEC-32).
 local trim = require("lib.lua.strings.core").trim
-
-local BOM = "\239\187\191"
+local strip_bom = require("lib.lua.strings.core").strip_bom
 
 --- Rows of the generated `TASKS.md`. The header row ("Status") and the
 --- separator row never match a known status, so they drop out by themselves.
@@ -84,9 +83,7 @@ end
 ---@param text string
 ---@return Ui.Tasks.Entry|nil
 function M.parse_task(text)
-  if text:sub(1, #BOM) == BOM then
-    text = text:sub(#BOM + 1)
-  end
+  text = strip_bom(text)
   text = text:gsub("\r", "")
   if text:sub(1, 4) ~= "---\n" then
     return nil
