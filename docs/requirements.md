@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Neovim | **0.11+** |
-| [lib.nvim](https://github.com/WKDSteve/lib.nvim) | required; commit `863952e` or newer recommended (older: a float title with control characters is drawn raw instead of spelled out) |
+| [lib.nvim](https://github.com/WKDSteve/lib.nvim) | required; commit `863952e` or newer recommended (older: a float title with control characters is drawn raw instead of spelled out); the slot bar (`ui.slots`) needs `5c7720b5` or newer |
 
 [NvChad](https://github.com/NvChad/NvChad) is **not** required, and is not
 even installed any more in the reference host this plugin was extracted
