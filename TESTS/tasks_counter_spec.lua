@@ -542,6 +542,11 @@ describe("ui.statusline.modules.tasks_counter (render)", function()
       assert.equals(2, reads)
       assert.equals(3, core.snapshot().counts.total)
 
+      -- the folder may be spelled differently on Windows
+      tasks_changed({ vault = vault, areas = { "Demo.nvim" }, slugs = {} })
+      settle()
+      assert.equals(3, reads)
+
       config.setup({ vault = vault, area = "demo.nvim", watch_writes = false })
       settle()
       local before = core.snapshot().loaded_at

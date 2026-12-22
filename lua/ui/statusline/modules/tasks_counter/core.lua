@@ -219,7 +219,13 @@ local function ensure_autocmds()
       if vim.fs.normalize(data.vault):lower() ~= vim.fs.normalize(state.vault):lower() then
         return
       end
-      if type(data.areas) == "table" and not vim.tbl_contains(data.areas, state.area) then
+      -- without regard to case, like the vault: on Windows the folder of the cwd may be spelled differently
+      local area = tostring(state.area):lower()
+      local mine = type(data.areas) ~= "table"
+      for _, name in ipairs(mine and {} or data.areas) do
+        mine = mine or tostring(name):lower() == area
+      end
+      if not mine then
         return
       end
     end
