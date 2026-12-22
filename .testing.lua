@@ -76,6 +76,13 @@ return {
       platform = { "suite", "conformance" },
       -- `testing ci land`: a check branch ci/** runs the hosted legs, main moves to a commit only once it is green there
       land = true,
+      -- the leg ubuntu-stable: the suite on the newest stable Neovim, beside the pinned one
+      extra_nvim = {
+        {
+          version = "stable",
+          why = "ui.nvim runs on the newest stable Neovim too (0.13 removed an event it used)",
+        },
+      },
       publish = {
         why = "about two dozen plugins (hover.nvim, filetree.nvim, testing.nvim, ...) check out ui.nvim at ci-verified",
       },
