@@ -905,7 +905,8 @@ end
 ---The long help text of `:UI help`, generated from `ROUTES`: one row per route, one
 ---more per documented value of an argument (`enum_desc`), and the argument text where
 ---there is no per-value text (the slots subcommands).
----@return string
+---@return string text
+---@return integer text_column # 1-based screen column the right column starts at
 local function help_text()
   local rows = {} ---@type string[][]
   local width = 0
@@ -945,19 +946,33 @@ local function help_text()
   end
   lines[#lines + 1] = ""
   lines[#lines + 1] = "See also: ui/bindings/usrcmds/themes/README.md for technical details"
-  return table.concat(lines, "\n")
+  return table.concat(lines, "\n"), width + 5
 end
 
----Show help information
+---Show the help text in a read-only float (scroll, `q`/`<Esc>` closes). Not a toast: a toast
+---cuts a table of this length down to its tail.
 ---@param _args string[] # Unused: these subcommands take no argument
 local function ui_help(_args)
-  notify.info(help_text())
+  local text, text_column = help_text()
+  local surf = require("ui.kit").viewer({
+    title = " UI Command Help ",
+    lines = vim.split(text, "\n", { plain = true }),
+  })
+  if not surf then
+    return
+  end
+  -- On a narrow screen a long text continues below its own column, so the two columns stay apart.
+  local wo = vim.wo[surf.winid][0]
+  wo.wrap = true
+  wo.linebreak = true
+  wo.breakindent = true
+  wo.breakindentopt = ("column:%d"):format(text_column - 1)
 end
 
----The text `:UI help` prints (generated from the routes).
+---The text `:UI help` shows (generated from the routes).
 ---@return string
 function M.help_text()
-  return help_text()
+  return (help_text())
 end
 
 -----------------------------------------------------------------------
@@ -1222,7 +1237,7 @@ ROUTES = {
   route("progress", ui_progress, "Show what is running now"),
   route("toggle", ui_toggle, "Switch between the two configured themes"),
   route("status", ui_status, "Show the current UI configuration"),
-  route("help", ui_help, "Print the long help text"),
+  route("help", ui_help, "Show the long help text in a window"),
 }
 
 -----------------------------------------------------------------------

@@ -27,6 +27,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `:UI help` opens its text in a window that scrolls (`q`/`<Esc>` closes) instead of a toast that cut off the title and most rows.
 - `ui.slots`: the slot bar works on Neovim 0.13. That release removed the event `BufModifiedSet`, and the bar failed with `Invalid 'event'` as soon as it was shown.
 - Statusline: a module that returns a number shows it, one that returns a table or `true` renders empty with a warning, instead of blanking the whole statusline on every redraw. A `%` in the file name (`50%off.txt`), in an LSP progress title, in a client name or in the cwd folder name is shown as it is instead of being read as a statusline item.
 - Tabline: a buffer name with non-ASCII characters is cut between characters and the chip keeps its width (it came out a cell too narrow per umlaut, and a cut could show `<c3>`).

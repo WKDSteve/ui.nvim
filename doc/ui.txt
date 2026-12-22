@@ -293,8 +293,8 @@ the long form of each row.
 
                                                                   *:UI-help*
 :UI help
-    The subcommand list, printed; generated from the same routes as the
-    option float (a bare :UI opens the float).
+    The subcommand list in a window (`q` or `<Esc>` closes it); generated
+    from the same routes as the option float (a bare :UI opens the float).
 
 No subcommand takes a range or a count: each acts on global state, where
 neither has a meaning.

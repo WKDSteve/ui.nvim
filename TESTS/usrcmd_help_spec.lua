@@ -144,17 +144,70 @@ describe(":UI and :Theme as composer verbs", function()
       assert.is_truthy(text:find(":UI notify history", 1, true))
     end)
 
-    it(":UI help prints it", function()
-      local seen = {}
-      local original = vim.notify
-      vim.notify = function(msg)
-        seen[#seen + 1] = tostring(msg)
-      end
-      local ok, err = pcall(vim.cmd, "UI help")
-      vim.notify = original
-      assert.is_true(ok, tostring(err))
-      assert.are.equal(1, #seen)
-      assert.is_truthy(seen[1]:find(text, 1, true), "the printed text is not the generated one")
+    describe(":UI help shows it in a window", function()
+      local columns, lines = vim.o.columns, vim.o.lines
+      local notified, original
+
+      before_each(function()
+        notified, original = {}, vim.notify
+        vim.notify = function(msg)
+          notified[#notified + 1] = tostring(msg)
+        end
+      end)
+
+      after_each(function()
+        vim.notify = original
+        vim.cmd("silent! fclose!")
+        vim.o.columns, vim.o.lines = columns, lines
+      end)
+
+      it("has the whole text, a readable title and no toast", function()
+        vim.o.columns, vim.o.lines = 120, 30
+        vim.cmd("UI help")
+        local win = vim.api.nvim_get_current_win()
+        local cfg = vim.api.nvim_win_get_config(win)
+        assert.are_not.equal("", cfg.relative, "the focus is not in a float")
+        assert.are.equal(text, table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"))
+        local title = vim.iter(cfg.title or {}):fold("", function(acc, chunk)
+          return acc .. chunk[1]
+        end)
+        assert.is_truthy(title:find("UI Command Help", 1, true), title)
+        assert.are.same({}, notified)
+        -- longer than the screen: it stays inside and scrolls down to the last line
+        assert.is_true(cfg.height <= vim.o.lines - 2, "taller than the screen")
+        vim.cmd("normal! G")
+        assert.are.equal(vim.api.nvim_buf_line_count(0), vim.fn.line("w$"))
+      end)
+
+      it("q closes it", function()
+        vim.cmd("UI help")
+        local win = vim.api.nvim_get_current_win()
+        vim.api.nvim_feedkeys("q", "x", false)
+        assert.is_false(vim.api.nvim_win_is_valid(win))
+      end)
+
+      it("keeps the two columns apart on a narrow screen", function()
+        vim.o.columns, vim.o.lines = 70, 30
+        vim.cmd("UI help")
+        local win = vim.api.nvim_get_current_win()
+        local row = vim.fn.search([[^ \+a \+depth: the level]], "cw")
+        assert.is_true(row > 0, "the long row is gone")
+        local line = vim.api.nvim_get_current_line()
+        local text_col = line:find("depth: the level", 1, true)
+        vim.cmd("normal! zt")
+        vim.cmd("redraw")
+        local first = vim.fn.screenpos(win, row, text_col)
+        local seen_below = false
+        for col = text_col, #line do
+          local pos = vim.fn.screenpos(win, row, col)
+          if pos.row > first.row then
+            assert.are.equal(first.col, pos.col, "the continuation leaves its column")
+            seen_below = true
+            break
+          end
+        end
+        assert.is_true(seen_below, "the row did not wrap, the case proves nothing")
+      end)
     end)
   end)
 

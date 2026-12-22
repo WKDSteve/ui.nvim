@@ -21,16 +21,16 @@ the command line. The cheatsheet key has **no default**: it is the `keymap` of
 `require("lib.nvim.bindings.usercmd.composer").setup({ help = { keymap = "..." } })` (see `help.keymap` in
 the composer's README); a config that sets none still gets the float from a bare `:UI`. Every subcommand
 keeps its own validation and messages: the words after the subcommand are handed to the handler as typed,
-so `values` of an argument are hints, never a whitelist. `:UI help` prints a long help text that is
-generated from the same routes (one row per subcommand, one more per documented value), so it cannot
-differ from the float. Needs a lib.nvim with `composer.help` (the argument texts);
+so `values` of an argument are hints, never a whitelist. `:UI help` shows a long help text in a
+window (scroll it, `q` or `<Esc>` closes); it is generated from the same routes (one row per subcommand,
+one more per documented value), so it cannot differ from the float. Needs a lib.nvim with `composer.help` (the argument texts);
 `TESTS/usrcmd_help_spec.lua` pins that no route, flag or argument lacks a text.
 
 Behavior since the move to composer verbs (2026-10-16):
 
 - `:Theme a b` is no longer refused for the second word: the handler reads the first word and ignores the
   rest.
-- A bare `:UI` opens the option float instead of printing the help text; `:UI help` prints the text.
+- A bare `:UI` opens the option float instead of the help text; `:UI help` shows the text.
 - The argument types of the two verbs (`UI_THEME`, `UI_VARIANT`, `UI_TABLINE_STYLE`, `UI_KIT_PRESET`,
   `UI_SLOT_WORD`, `UI_STICKY_WORD`) are written into the composer's type registry by `setup()`, not by
   `require`.
@@ -103,7 +103,7 @@ Then:
 
 ```vim
 :UI help
-:UI                        " no argument also shows help
+:UI                        " no argument opens the option float
 ```
 
 ## Recommended keybindings

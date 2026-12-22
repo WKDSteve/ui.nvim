@@ -7,7 +7,7 @@ mode: n
 02|~       ╭──────────────────────────────:UI──────────────────────────────╮
 03|~       │ color           Open the colour picker, optionally on a col…  │
 04|~       │ context         Same command as sticky, older name            │
-05|~       │ help            Print the long help text                      │
+05|~       │ help            Show the long help text in a window           │
 06|~       │ keys            List the mappings under a prefix              │
 07|~       │ kit-playground  Try every ui.kit popup, one demo each         │
 08|~       │ kit-preset      Pick or switch the popup/toast border and c…  │
@@ -32,7 +32,7 @@ mode: n
 02|aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaa
 03|aaaaaaaabdeeeeeeeeeeeeeeddffffffffffffffffffffffffffffffffffffffffffffddbaaaaaaa
 04|aaaaaaaabbggggggggggggggbbhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhbbbbbbbbbbbbbaaaaaaa
-05|aaaaaaaabbggggggggggggggbbhhhhhhhhhhhhhhhhhhhhhhhhbbbbbbbbbbbbbbbbbbbbbbbaaaaaaa
+05|aaaaaaaabbggggggggggggggbbhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhbbbbbbbbbbbbaaaaaaa
 06|aaaaaaaabbggggggggggggggbbhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhbbbbbbbbbbbbbbbaaaaaaa
 07|aaaaaaaabbggggggggggggggbbhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhbbbbbbbbbbaaaaaaa
 08|aaaaaaaabbggggggggggggggbbhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhbbbaaaaaaa

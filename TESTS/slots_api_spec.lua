@@ -675,9 +675,10 @@ describe("ui.slots", function()
     end)
 
     it("is in the help text", function()
-      messages = {}
       vim.cmd("UI help")
-      assert.is_true(said(":UI slots"))
+      local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+      vim.cmd("close")
+      assert.is_truthy(text:find(":UI slots", 1, true))
     end)
   end)
 
