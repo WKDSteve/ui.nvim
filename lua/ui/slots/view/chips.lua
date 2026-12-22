@@ -950,7 +950,6 @@ local function attach()
   on({
     "BufEnter",
     "BufWritePost",
-    "BufModifiedSet",
     "TabEnter",
     "TabNew",
     "TabClosed",
@@ -959,6 +958,12 @@ local function attach()
   }, function()
     schedule()
   end, "redraw")
+
+  -- Not an entry of the list above: Neovim 0.13 has no `BufModifiedSet`, and one
+  -- unknown event fails the whole registration.
+  autocmd.on_modified(function()
+    schedule()
+  end, { group = group, desc = "ui.slots bar: redraw on 'modified'" })
 
   -- A file that was written may be there now (or gone): what the last render
   -- found out about it is no longer true.

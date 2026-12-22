@@ -782,6 +782,57 @@ describe("ui.slots bar", function()
       set("showtabline", 1)
     end)
 
+    describe("a change of 'modified'", function()
+      --- The autocmds of the bar for that change under the running Neovim.
+      ---@return table[]
+      local function followers()
+        local gone = vim.fn.exists("##BufModifiedSet") == 0
+        return vim.api.nvim_get_autocmds({
+          group = "ui_slots_bar",
+          event = gone and "OptionSet" or "BufModifiedSet",
+          pattern = gone and "modified" or nil,
+        })
+      end
+
+      it("redraws the bar", function()
+        add_yanks(1)
+        chips.open()
+        flush()
+        local found = followers()
+        assert.equals(1, #found)
+        assert.is_false(chips._pending())
+        found[1].callback({ buf = vim.api.nvim_get_current_buf(), match = "modified" })
+        assert.is_true(chips._pending())
+        flush()
+      end)
+
+      it("is followed where Neovim has no BufModifiedSet (0.13), and the bar comes up", function()
+        local exists, create = vim.fn.exists, vim.api.nvim_create_autocmd
+        vim.fn.exists = function(what)
+          return what == "##BufModifiedSet" and 0 or exists(what)
+        end
+        vim.api.nvim_create_autocmd = function(events, opts)
+          for _, event in ipairs(type(events) == "table" and events or { events }) do
+            assert(event ~= "BufModifiedSet", "Invalid 'event': 'BufModifiedSet'")
+          end
+          return create(events, opts)
+        end
+        local ok, err = pcall(function()
+          add_yanks(1)
+          chips.open()
+          flush()
+        end)
+        vim.fn.exists, vim.api.nvim_create_autocmd = exists, create
+        assert.is_true(ok, tostring(err))
+        assert.is_truthy(chips.state().win)
+        assert.equals(1, #vim.api.nvim_get_autocmds({
+          group = "ui_slots_bar",
+          event = "OptionSet",
+          pattern = "modified",
+        }))
+      end)
+    end)
+
     it("learns the file of a relative path anew after :cd", function()
       start({ scope = "global" })
       local a, b = dir .. "/da", dir .. "/db"
