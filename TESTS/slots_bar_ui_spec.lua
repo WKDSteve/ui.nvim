@@ -168,6 +168,22 @@ describe("the slot bar in a real Neovim", function()
     vim.fn.delete(dir, "rf")
   end)
 
+  it("marks the slot of a file as soon as it is edited, and unmarks it on undo", function()
+    -- without the general menu: its idle prewarm fires BufEnter, which redraws the bar as well
+    open_bar(0, false)
+    lua("vim.cmd.edit(...)", { file })
+    vim.wait(200)
+    local clean = bar().lines
+    vim.rpcrequest(chan, "nvim_input", "rz")
+    expect(function()
+      return not vim.deep_equal(clean, bar().lines)
+    end, "an edit shows in the bar without any other event")
+    vim.rpcrequest(chan, "nvim_input", "u")
+    expect(function()
+      return vim.deep_equal(clean, bar().lines)
+    end, "undo takes the mark away")
+  end)
+
   it("opens at the right edge with a chip per slot", function()
     open_bar(0)
     local b = bar()
