@@ -36,7 +36,9 @@ describe("ui.kit.confirm on screen", function()
   end)
 
   it("Yes/No/Cancel/Overwrite with the focus on No: buttons, hotkeys and focus as drawn", function()
+    -- no ruler: Neovim 0.13 draws the ruler one column further right, which would tie the snapshot to one release
     child.lua([[
+      vim.o.ruler = false
       require("ui.kit").confirm({
         question = "The file exists. Overwrite it?",
         choices = { "Yes", "No", "Cancel", "Overwrite" },

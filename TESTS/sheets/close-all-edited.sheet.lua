@@ -8,7 +8,10 @@ return {
   task = "ALL/live-check-nachtrag-casedesk-nein-ja-data-vorschau-fokus-ui",
   engine = "rpc",
   steps = {
-    { lua = 'vim.opt.shortmess:append("I"); vim.o.swapfile = false; vim.g.mapleader = " "' },
+    -- no ruler: Neovim 0.13 draws the ruler one column further right
+    {
+      lua = 'vim.opt.shortmess:append("I"); vim.o.swapfile = false; vim.o.ruler = false; vim.g.mapleader = " "',
+    },
     {
       lua = [[require("ui").setup({ keymaps = true })]],
       note = "the keymaps and the tab's buffer list",

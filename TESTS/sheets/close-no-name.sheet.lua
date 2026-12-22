@@ -27,8 +27,9 @@ return {
   engine = "rpc",
   sizes = { { rows = 30, cols = 100 } },
   steps = {
+    -- no ruler: Neovim 0.13 draws the ruler one column further right
     {
-      lua = [[vim.opt.shortmess:append("I"); vim.o.swapfile = false; vim.g.mapleader = " "
+      lua = [[vim.opt.shortmess:append("I"); vim.o.swapfile = false; vim.o.ruler = false; vim.g.mapleader = " "
       _G.msgs = {}
       vim.notify = function(msg) _G.msgs[#_G.msgs + 1] = tostring(msg) end
       _G.said = function(text)

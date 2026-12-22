@@ -25,8 +25,8 @@ mode: n
 20|~       │ theme           Show the current colorscheme, or switch to …  │
 21|~       │ themes          List every colorscheme, the active one mark…  │
 22|~       │ toggle          Switch between the two configured themes      │
-23|[No Name╰───────────────────────────────────────────────────────────────╯    All
-24|                                                              1,1           Top
+23|[No Name╰───────────────────────────────────────────────────────────────╯
+24|
 --- attrs
 01|
 02|aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaa

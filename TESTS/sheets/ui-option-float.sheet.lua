@@ -8,6 +8,8 @@ return {
   task = "ui.nvim/try-the-ui-option-float-in-a-real-session",
   engine = "rpc",
   steps = {
+    -- no ruler: Neovim 0.13 draws the ruler one column further right
+    { lua = "vim.o.ruler = false" },
     { lua = 'require("ui").setup({ usrcmds = true })', note = "the plugin with its :UI command" },
     { keys = ":UI<CR>", note = "open the option float" },
     { wait = "vim.api.nvim_win_get_config(0).relative ~= ''", note = "a float has the focus" },

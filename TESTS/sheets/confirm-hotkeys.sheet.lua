@@ -8,6 +8,8 @@ return {
   task = "ui.nvim/sichtpruefung-hotkey-markierung-der-dialog-buttons-im-echten",
   engine = "rpc",
   steps = {
+    -- no ruler: Neovim 0.13 draws the ruler one column further right
+    { lua = "vim.o.ruler = false" },
     {
       lua = [[require("ui.kit").confirm({ question = "The file exists. Overwrite it?",
         choices = { "Yes", "No", "Cancel", "Overwrite" }, default = 2, on_answer = function() end })]],

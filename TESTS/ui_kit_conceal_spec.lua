@@ -300,8 +300,28 @@ end)
 --- byte or an invisible character. That came out of `conceal_line` in the `TextChanged`
 --- handler after `apply_mask` had cleared the namespace: the typed password stood in the
 --- buffer, with an error for every key. (`kit.sheet` masks its rows with the same function.)
+---
+--- Which of them nvim refuses depends on its version: up to 0.12 every one of them, 0.13
+--- takes DEL (it still hides the secret). The spec asks nvim itself.
 describe("a mask nvim cannot show", function()
-  local bad = { "\n", "\0", "\1", "\t", "\27", "\127", "\128", "\226\128\139", "\1a" }
+  local candidates = { "\n", "\0", "\1", "\t", "\27", "\127", "\128", "\226\128\139", "\1a" }
+
+  ---@param mask string
+  ---@return boolean
+  local function nvim_takes(mask)
+    local buf = api.nvim_create_buf(false, true)
+    api.nvim_buf_set_lines(buf, 0, -1, false, { "x" })
+    local ns = api.nvim_create_namespace("ui_kit_conceal_spec_probe")
+    local took = pcall(api.nvim_buf_set_extmark, buf, ns, 0, 0, { end_col = 1, conceal = mask })
+    api.nvim_buf_delete(buf, { force = true })
+    return took
+  end
+
+  it("is still a case: nvim refuses the control characters", function()
+    for _, mask in ipairs({ "\n", "\0", "\1", "\t", "\27" }) do
+      assert.is_false(nvim_takes(mask), ("%q"):format(mask))
+    end
+  end)
 
   after_each(function()
     for _, w in ipairs(api.nvim_list_wins()) do
@@ -312,16 +332,21 @@ describe("a mask nvim cannot show", function()
   end)
 
   it("masks with * in conceal_line instead of raising", function()
-    for _, mask in ipairs(bad) do
+    for _, mask in ipairs(candidates) do
       local ok, ranges, all = pcall(masked, "abc", mask)
       assert.is_true(ok, ("%q raised: %s"):format(mask, tostring(ranges)))
       assert.equals("0-1,1-2,2-3", ranges, ("%q"):format(mask))
-      assert.is_false(all, "not with the mask given")
+      assert.equals(
+        nvim_takes(mask),
+        all,
+        ("%q: the mask given only if nvim takes it"):format(mask)
+      )
     end
   end)
 
   it("masks a secret prompt with * from the start and while typing", function()
-    for _, mask in ipairs(bad) do
+    for _, mask in ipairs(candidates) do
+      local shown = nvim_takes(mask) and mask or "*"
       local ok, err = pcall(function()
         local surf =
           kit.input({ secret = true, mask = mask, default = "hunter2", relative = "editor" })
@@ -333,10 +358,10 @@ describe("a mask nvim cannot show", function()
           end
           return out
         end
-        assert.same(vim.fn["repeat"]({ "*" }, 7), conceals(), "the default")
+        assert.same(vim.fn["repeat"]({ shown }, 7), conceals(), "the default")
         api.nvim_buf_set_lines(surf.bufnr, 0, -1, false, { "hunter22" })
         api.nvim_exec_autocmds("TextChanged", { buffer = surf.bufnr })
-        assert.same(vim.fn["repeat"]({ "*" }, 8), conceals(), "what is typed on top of it")
+        assert.same(vim.fn["repeat"]({ shown }, 8), conceals(), "what is typed on top of it")
         surf:close()
       end)
       assert.is_true(ok, ("%q: %s"):format(mask, tostring(err)))

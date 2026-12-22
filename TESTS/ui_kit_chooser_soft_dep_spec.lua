@@ -16,6 +16,27 @@ local function frame_title()
   end
 end
 
+--- What nvim itself makes of `title` in a frame: up to 0.12 the text as given, 0.13 spells a
+--- control character out (`^I`).
+---@param title string
+---@return string
+local function as_nvim_frames(title)
+  local buf = api.nvim_create_buf(false, true)
+  local win = api.nvim_open_win(buf, false, {
+    relative = "editor",
+    row = 0,
+    col = 0,
+    width = 20,
+    height = 1,
+    border = "single",
+    title = title,
+  })
+  local framed = api.nvim_win_get_config(win).title[1][1]
+  api.nvim_win_close(win, true)
+  api.nvim_buf_delete(buf, { force = true })
+  return framed
+end
+
 describe("ui.kit.chooser without lib.nvim.window.printable_title", function()
   local saved = {}
 
@@ -77,7 +98,7 @@ describe("ui.kit.chooser without lib.nvim.window.printable_title", function()
     local raw = "my\tfile"
     chooser.open({ items = { "a", "b" }, title = "top", on_select = function() end })
     assert.is_true(chooser.set_items({ items = { "c" }, title = raw }))
-    assert.equals(raw, frame_title(), "the title reaches the frame unchanged")
+    assert.equals(as_nvim_frames(raw), frame_title(), "the title reaches the frame unchanged")
     chooser.close()
   end)
 
@@ -99,7 +120,7 @@ describe("ui.kit.chooser without lib.nvim.window.printable_title", function()
     local raw = "my\tfile"
     chooser.open({ items = { "a", "b" }, title = "top", on_select = function() end })
     assert.is_true(chooser.set_items({ items = { "c" }, title = raw }))
-    assert.equals(raw, frame_title(), "the title still reaches the frame, as given")
+    assert.equals(as_nvim_frames(raw), frame_title(), "the title still reaches the frame, as given")
     chooser.close()
   end)
 
