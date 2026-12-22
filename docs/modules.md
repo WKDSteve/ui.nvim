@@ -85,6 +85,7 @@ modules = {
 | `time_in_buffer` | Elapsed time since this buffer was first entered this session, e.g. `"12m"` | — | `ui.statusline.modules.time_in_buffer` |
 | `github_stats_badge` | This week's view count for the repo the buffer is in, e.g. `"42 views this week"` — only inside a repo github_stats.nvim tracks | github_stats.nvim | `ui.statusline.modules.github_stats_badge` |
 | `runtime_analysis_ampel` | Traffic-light glyph (🟢/🟡/🔴) for whether any runtime-analysis.nvim-instrumented plugin errored or ran slow today | runtime-analysis.nvim | `ui.statusline.modules.runtime_analysis_ampel` |
+| `testing_verdict` | The last test run of the buffer's project, e.g. `"test: ✓ 42"` or `"test: ✗ 3"`; drawn again when a run started from the editor ends | testing.nvim | `ui.statusline.modules.testing_verdict` |
 | `recommender_badge` | Count of recommender.nvim alias suggestions open for the current buffer, e.g. `"3 alias suggestions open for this file"` | recommender.nvim | `ui.statusline.modules.recommender_badge` |
 | `learn_plan_viewer_badge` | Progress of the nvim config's `:LearnPlanViewer`, e.g. `"Woche 3/12 · 5 Checks"`; empty until a week was opened | the nvim config | `ui.statusline.modules.learn_plan_viewer_badge` |
 | `session_status` | sessions.nvim's active session name, with a dirty marker (` *`) when the window/buffer layout changed since the last save or load | sessions.nvim | `ui.statusline.modules.session_status` |
@@ -126,7 +127,8 @@ name of the git root above the cwd (`areas = { nvim = "nvim-config" }` maps a
 folder name to a different area, `area` fixes it or computes it). It never
 blocks a redraw: the files are read asynchronously (`vim.uv`), the result is
 reused for `ttl_ms` (30 s) and dropped on `DirChanged`; a redraw only reads
-that cache, and a saved Markdown file inside the vault refreshes it at once
+that cache, and a saved Markdown file inside the vault refreshes it at once,
+and so does `User TasksChanged` of tasks.nvim for this vault and area
 (`watch_writes`). The source is pluggable (`source = "index"`, `"tasks_dir"`
 or a `function(ctx, done)` handing `done({ { status = "open", prio = 1 }, ...
 })`); `"tasks_dir"` reads `tasks/*.md` and the folder tasks
@@ -269,6 +271,11 @@ documented safe to call on every redraw, so each of these modules is exactly
 the wrapper needed to drop it into an `order` list the same way as any other
 soft-dependency module here — no separate caching, debouncing or error
 handling happens on this side.
+
+`testing_verdict` is such a thin require too (`testing.statusline.statusline()`, which looks
+at the result file every few seconds, so a run in a terminal shows up as well). On top it
+draws again on `User TestingRunDone`, which testing.nvim fires when a run started from the
+editor has ended; without testing.nvim the segment is empty.
 
 `terminal_count` is the other shape: terminal.nvim documents `terminal.summary()`
 (`{ count, visible, current }`, read from its registry only, no multiplexer is asked,
@@ -505,10 +512,10 @@ the two you are getting, under "Optional integrations".
 
 ## Where a sibling's segment is built
 
-Eight sibling plugins feed segments here, and they split into two shapes.
+Ten sibling plugins feed segments here, and they split into two shapes.
 
-**The sibling ships the component; this plugin places it.** Seven of the
-eight, each a ~20-24-line adapter here:
+**The sibling ships the component; this plugin places it.** Nine of the
+ten, each a ~20-24-line adapter here:
 
 | Segment | Provided by |
 | --- | --- |
@@ -518,6 +525,7 @@ eight, each a ~20-24-line adapter here:
 | `learn_plan_viewer_badge` | `bindings.usrcmds.learn_plan_viewer.statusline` |
 | `github_stats_badge` | `github_stats.statusline` |
 | `runtime_analysis_ampel` | `runtime-analysis.statusline` |
+| `testing_verdict` | `testing.statusline` |
 | `casedesk` | `casedesk.statusline` |
 | `gitsuite_conflict` | `gitsuite.statusline` |
 

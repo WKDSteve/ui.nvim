@@ -193,6 +193,14 @@ return {
     used_by = {},
   },
   {
+    key = "testing_verdict",
+    summary = 'The last test run of the buffer\'s project, e.g. "test: \xE2\x9C\x93 42" or "test: \xE2\x9C\x97 3"; drawn again when a run ends.',
+    requires = "testing.nvim",
+    builtin = false,
+    source = "ui.statusline.modules.testing_verdict",
+    used_by = {},
+  },
+  {
     key = "recommender_badge",
     summary = 'Count of recommender.nvim alias suggestions open for the current buffer, e.g. "3 alias suggestions open for this file".',
     requires = "recommender.nvim",

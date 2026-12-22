@@ -498,6 +498,85 @@ describe("ui.statusline.modules.tasks_counter (render)", function()
     vim.cmd("bwipeout!")
   end)
 
+  ---@param data table|nil
+  local function tasks_changed(data)
+    vim.api.nvim_exec_autocmds("User", { pattern = "TasksChanged", data = data })
+  end
+
+  it(
+    "reads once more on User TasksChanged of its vault and area, keeping the number shown",
+    function()
+      local reads, total = 0, 1
+      vim.fn.mkdir(vault .. "/demo.nvim/ROADMAP", "p")
+      config.setup({
+        vault = vault,
+        area = "demo.nvim",
+        ttl_ms = 3600000,
+        source = function(_, done)
+          reads = reads + 1
+          local list = {}
+          for i = 1, total do
+            list[i] = { status = "open" }
+          end
+          done(list)
+        end,
+      })
+      render()
+      settle()
+      assert.equals(1, reads)
+
+      total = 3
+      tasks_changed({ vault = vault, areas = { "other.nvim" }, slugs = {} })
+      tasks_changed({ vault = vault .. "-other", areas = { "demo.nvim" }, slugs = {} })
+      vim.wait(50)
+      assert.equals(1, reads)
+      assert.is_false(core.snapshot().scheduled)
+
+      tasks_changed({
+        vault = vault,
+        areas = { "demo.nvim", "other.nvim" },
+        slugs = { ["demo.nvim"] = { "a", "b" } },
+      })
+      assert.is_truthy(render():find("T:1", 1, true)) -- the old number stays until the new one is read
+      settle()
+      assert.equals(2, reads)
+      assert.equals(3, core.snapshot().counts.total)
+
+      config.setup({ vault = vault, area = "demo.nvim", watch_writes = false })
+      settle()
+      local before = core.snapshot().loaded_at
+      tasks_changed({ vault = vault, areas = { "demo.nvim" }, slugs = {} })
+      assert.equals(before, core.snapshot().loaded_at)
+    end
+  )
+
+  it("a change that comes while a read is under way is read after it", function()
+    local pending = {}
+    config.setup({
+      vault = vault,
+      area = "demo.nvim",
+      ttl_ms = 3600000,
+      source = function(_, done)
+        pending[#pending + 1] = done
+      end,
+    })
+    render()
+    assert.is_true(vim.wait(1000, function()
+      return #pending == 1
+    end, 5))
+    tasks_changed({ vault = vault, areas = { "demo.nvim" }, slugs = {} })
+    tasks_changed({ vault = vault, areas = { "demo.nvim" }, slugs = {} })
+    pending[1]({ { status = "open" } })
+    assert.is_true(vim.wait(1000, function()
+      return #pending == 2
+    end, 5))
+    pending[2]({ { status = "open" }, { status = "open" } })
+    settle()
+    vim.wait(50)
+    assert.equals(2, #pending)
+    assert.equals(2, core.snapshot().counts.total)
+  end)
+
   it("uses highlight groups that exist before the first render", function()
     require("ui.statusline.highlights").apply()
     for _, group in ipairs({ "St_TasksCounter", "St_TasksUrgent", "St_TasksBlocked" }) do

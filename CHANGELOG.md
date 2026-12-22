@@ -7,6 +7,8 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Added
 
+- Statusline module `testing_verdict` (opt-in): the last test run of the buffer's project from testing.nvim, drawn again on `User TestingRunDone`.
+- `tasks_counter` reads again on `User TasksChanged` of tasks.nvim (its vault and area only), and a change that comes while a read is under way is no longer lost until `ttl_ms` has passed.
 - `ui.screenkey.subscribe`: `on_drop(err)` tells a subscriber that it was removed because its callback raised.
 
 ### Changed (privacy)

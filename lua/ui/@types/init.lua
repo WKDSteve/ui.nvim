@@ -53,7 +53,7 @@
 ---@field hide_zero? boolean # render nothing at 0 open tasks; default true
 ---@field breakdown? boolean # append "P1:n" (urgent) and "B:n" (blocked) when non-zero; default false
 ---@field urgent_prio? integer # prio <= this counts as urgent (1 = highest); default 1
----@field watch_writes? boolean # re-read right after a Markdown file in the vault is saved; default true
+---@field watch_writes? boolean # re-read right after a Markdown file in the vault is saved or tasks.nvim fired `User TasksChanged`; default true
 ---@field max_files? integer # cap for the "tasks_dir" source; default 500
 
 --- One keymap action's left-hand side, or `false` to not bind it at all.

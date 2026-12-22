@@ -326,6 +326,7 @@ local function check_segments()
       "runtime-analysis.telemetry",
       "health ampel across instrumented plugins (runtime_analysis_ampel)",
     },
+    { "testing.statusline", "verdict of the last test run (testing_verdict)" },
     { "recommender.config", "alias-suggestion count badge (recommender_badge)" },
     { "sessions.statusline", "active session name + dirty marker (session_status)" },
     { "sandbox.statusline", "ambient container summary (sandbox_ambient)" },

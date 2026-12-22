@@ -24,6 +24,7 @@ published, or renders nothing.
 | [filetree.nvim](https://github.com/WKDSteve/filetree.nvim) | The cwd-mode badge (`filetree_cwd_mode`) |
 | [github_stats.nvim](https://github.com/WKDSteve/github_stats.nvim) | This week's view count for the repo the buffer is in (`github_stats_badge`) |
 | [runtime-analysis.nvim](https://github.com/WKDSteve/runtime-analysis.nvim) | The health traffic light across instrumented plugins (`runtime_analysis_ampel`) |
+| [testing.nvim](https://github.com/WKDSteve/testing.nvim) | The verdict of the last test run (`testing_verdict`) |
 | [recommender.nvim](https://github.com/WKDSteve/recommender.nvim) | Count of open alias suggestions for the current buffer (`recommender_badge`) |
 | [sessions.nvim](https://github.com/WKDSteve/sessions.nvim) | Active session name with a dirty marker (`session_status`) |
 | [sandbox.nvim](https://github.com/WKDSteve/sandbox.nvim) | Ambient container summary (`sandbox_ambient`) |

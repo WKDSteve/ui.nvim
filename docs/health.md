@@ -89,20 +89,21 @@ load it and make the report a lie.
 
 ## Statusline segments
 
-Ten soft dependencies, each blanking only its own segment when absent:
+Twelve soft dependencies, each blanking only its own segment when absent:
 `nvim-web-devicons` (file icons), `gitsigns` (the branch name and
 added/changed/removed counts, `git`/`git_clickable`), `casedesk.config` (the
 case info and SLA badge, `casedesk`), `filetree` (the cwd-mode badge,
 `filetree_cwd_mode`), `github_stats.config` (the weekly view-count badge,
 `github_stats_badge`), `runtime-analysis.telemetry` (the health ampel,
-`runtime_analysis_ampel`), `recommender.config` (the alias-suggestion count,
+`runtime_analysis_ampel`), `testing.statusline` (the verdict of the last test
+run, `testing_verdict`), `recommender.config` (the alias-suggestion count,
 `recommender_badge`), `sessions.statusline` (the active session name,
 `session_status`), `sandbox.statusline` (the ambient container summary,
 `sandbox_ambient`), `terminal` (the current terminal and the count,
 `terminal_count`) and `lazy` (the own/external plugin count,
 `plugin_summary`).
 
-An eleventh, `gitsuite.features.branch`, is different in kind: it never
+A thirteenth, `gitsuite.features.branch`, is different in kind: it never
 blanks a segment, it only degrades a *click action* -- `git_clickable`'s
 left click switches branches via gitsuite.nvim's own picker
 (pickers.nvim-aware, fires `GitsuiteBranchSwitched`) when present, and falls

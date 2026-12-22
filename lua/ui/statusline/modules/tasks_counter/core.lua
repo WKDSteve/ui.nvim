@@ -28,7 +28,19 @@ local M = {}
 ---@field scheduled boolean # a refresh is queued or running
 ---@field gen integer # bumped by every invalidate/refresh; a late result from an older one is dropped
 ---@field vault string|nil # vault the cached result was read from (for the write watcher)
-local state = { counts = nil, loaded_at = nil, scheduled = false, gen = 0, vault = nil }
+---@field area string|nil # area the cached result was read from (for `User TasksChanged`)
+---@field reading boolean # a read has started and has not finished
+---@field again boolean # something was written while that read ran: read once more after it
+local state = {
+  counts = nil,
+  loaded_at = nil,
+  scheduled = false,
+  gen = 0,
+  vault = nil,
+  area = nil,
+  reading = false,
+  again = false,
+}
 
 ---@return integer
 local function now_ms()
@@ -50,6 +62,9 @@ local function redraw()
   pcall(vim.cmd, "redrawstatus")
 end
 
+---@type fun()
+local schedule_refresh
+
 --- Resolve vault + area and read the numbers. Runs from `vim.schedule`, never
 --- from inside a redraw, because resolving does a few `stat` calls.
 ---@return nil
@@ -58,27 +73,34 @@ function M.refresh()
   state.gen = state.gen + 1
   local gen = state.gen
   state.scheduled = true
+  state.reading, state.again = true, false
+
+  local vault, area
 
   ---@param counts Ui.Tasks.Counts|nil
-  ---@param vault string|nil
-  local function finish(counts, vault)
+  local function finish(counts)
     if gen ~= state.gen then
       return
     end
-    state.scheduled = false
+    state.scheduled, state.reading = false, false
     state.loaded_at = now_ms()
-    state.vault = vault
+    state.vault, state.area = vault, area
     local changed = not same(counts, state.counts)
     state.counts = counts
     if changed then
       redraw()
     end
+    if state.again then
+      state.loaded_at = nil
+      schedule_refresh()
+    end
   end
 
-  local vault = config.resolve_vault(cfg)
-  local area = vault and config.resolve_area(cfg) or nil
+  vault = config.resolve_vault(cfg)
+  area = vault and config.resolve_area(cfg) or nil
   if not vault or not area then
-    return finish(nil, nil)
+    vault, area = nil, nil
+    return finish(nil)
   end
 
   local started = pcall(
@@ -92,20 +114,20 @@ function M.refresh()
         if type(tasks) == "table" then
           counts = source.tally(tasks, cfg.statuses, cfg.urgent_prio)
         end
-        finish(counts, vault)
+        finish(counts)
       end)
     end
   )
   if not started then
     -- A read that cannot even start (libuv refuses the path) never calls back: without this the
     -- refresh would stay "scheduled" for good and the segment would stop updating.
-    finish(nil, vault)
+    finish(nil)
   end
 end
 
 --- Queue a refresh unless one is already queued. Idempotent, cheap.
 ---@return nil
-local function schedule_refresh()
+schedule_refresh = function()
   if state.scheduled then
     return
   end
@@ -132,17 +154,19 @@ function M.invalidate()
   state.gen = state.gen + 1
   state.counts = nil
   state.loaded_at = nil
-  state.scheduled = false
+  state.scheduled, state.reading, state.again = false, false, false
   if registered then
     schedule_refresh()
   end
 end
 
 --- Mark the cached result stale but keep showing it, so the number does not
---- blink out while the new one is being read (a vault file was saved).
+--- blink out while the new one is being read (a vault file was saved). A read
+--- that is under way may have seen the old file: one more follows it.
 ---@return nil
 function M.touch()
   state.loaded_at = nil
+  state.again = state.reading
   if registered then
     schedule_refresh()
   end
@@ -181,6 +205,29 @@ local function ensure_autocmds()
     group = group,
     pattern = "*.md",
     desc = "ui.statusline: tasks_counter re-reads after a vault Markdown file is saved",
+  })
+
+  -- tasks.nvim writes its files without a buffer, so no BufWritePost: it says
+  -- `{ vault, areas, slugs }` after an index changed. One event, one read;
+  -- another vault or other areas are none of this segment's business.
+  Autocmd.create("User", function(args)
+    if not config.get().watch_writes then
+      return
+    end
+    local data = type(args.data) == "table" and args.data or {}
+    if state.vault and type(data.vault) == "string" then
+      if vim.fs.normalize(data.vault):lower() ~= vim.fs.normalize(state.vault):lower() then
+        return
+      end
+      if type(data.areas) == "table" and not vim.tbl_contains(data.areas, state.area) then
+        return
+      end
+    end
+    M.touch()
+  end, {
+    group = group,
+    pattern = "TasksChanged",
+    desc = "ui.statusline: tasks_counter re-reads after tasks.nvim changed the area",
   })
 end
 
@@ -238,8 +285,8 @@ function M._reset()
   state.gen = state.gen + 1
   state.counts = nil
   state.loaded_at = nil
-  state.scheduled = false
-  state.vault = nil
+  state.scheduled, state.reading, state.again = false, false, false
+  state.vault, state.area = nil, nil
 end
 
 return M

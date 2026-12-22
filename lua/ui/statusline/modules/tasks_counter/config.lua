@@ -37,7 +37,7 @@ M.DEFAULTS = {
   hide_zero = true, --     -- render nothing when the count is 0
   breakdown = false, --    -- append "P1:n" (urgent) and "B:n" (blocked) when non-zero
   urgent_prio = 1, --      -- prio <= this counts as urgent (1 = highest)
-  watch_writes = true, --  -- re-read right after a vault Markdown file is saved
+  watch_writes = true, --  -- re-read right after a vault Markdown file is saved or `User TasksChanged`
   max_files = 500, --      -- cap for the tasks_dir source
 }
 
