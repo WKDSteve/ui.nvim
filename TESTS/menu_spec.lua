@@ -656,6 +656,33 @@ describe("ui.menu", function()
       assert.equals(1, #opened, "the menu still opens for the window's buffer")
     end)
 
+    it("leaves its menu closed when the breadcrumb answered the winbar click", function()
+      package.loaded["ui.tabline.menu"] = {
+        pointer_on_tabline = function()
+          return false
+        end,
+      }
+      package.loaded["ui.statusline.menu"] = {
+        pointer_on_statusline = function()
+          return false
+        end,
+      }
+      package.loaded["lsp.core.winbar.click"] = {
+        take = function()
+          return true
+        end,
+      }
+      local real_pos, real_exec = vim.fn.getmousepos, vim.cmd.exec
+      vim.fn.getmousepos = function()
+        return { winid = vim.api.nvim_get_current_win(), line = 0, column = 0 }
+      end
+      vim.cmd.exec = function() end
+      menu.on_right_click()
+      vim.fn.getmousepos, vim.cmd.exec = real_pos, real_exec
+      package.loaded["lsp.core.winbar.click"] = nil
+      assert.equals(0, #opened)
+    end)
+
     it("keeps a Visual selection the pointer is inside of", function()
       package.loaded["ui.tabline.menu"] = {
         pointer_on_tabline = function()

@@ -96,6 +96,12 @@ function M.on_right_click()
   local on_winbar = ok_pos and type(pos) == "table" and pos.winid ~= 0 and pos.line == 0
   if on_winbar then
     replay_right_click()
+    -- lsp.nvim's breadcrumb opens a menu for the clicked segment itself (only
+    -- asked when it is loaded): then the buffer menu stays closed.
+    local crumbs = package.loaded["lsp.core.winbar.click"]
+    if crumbs and crumbs.take() then
+      return
+    end
     local ok_wb, wbuf = pcall(vim.api.nvim_win_get_buf, pos.winid)
     if ok_wb then
       M.open({ buf = wbuf, mouse = true })
