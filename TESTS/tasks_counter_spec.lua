@@ -498,6 +498,51 @@ describe("ui.statusline.modules.tasks_counter (render)", function()
     vim.cmd("bwipeout!")
   end)
 
+  it(
+    "reads again when TasksChanged of the new project arrives while its first read is in flight",
+    function()
+      local pending = {}
+      config.setup({
+        vault = vault,
+        area = "demo.nvim",
+        ttl_ms = 3600000,
+        source = function(_, done)
+          pending[#pending + 1] = done
+        end,
+      })
+      render()
+      assert.is_true(vim.wait(1000, function()
+        return #pending == 1
+      end, 5))
+      pending[1]({ { status = "open" } })
+      settle() -- the cache now belongs to demo.nvim
+      config.setup({
+        vault = vault,
+        area = "other.nvim",
+        ttl_ms = 3600000,
+        source = function(_, done)
+          pending[#pending + 1] = done
+        end,
+      })
+      core.invalidate() -- what DirChanged does when the project switches
+      assert.is_true(vim.wait(1000, function()
+        return #pending == 2
+      end, 5))
+      -- the index of the new project changes while its first read runs: the event names the new area
+      vim.api.nvim_exec_autocmds("User", {
+        pattern = "TasksChanged",
+        data = { vault = vault, areas = { "other.nvim" }, slugs = {} },
+      })
+      pending[2]({ { status = "open" } }) -- that read may have seen the old index ...
+      assert.is_true(vim.wait(1000, function()
+        return #pending == 3 -- ... so one more follows it
+      end, 5))
+      pending[3]({ { status = "open" }, { status = "open" } })
+      settle()
+      assert.equals(2, core.snapshot().counts.total)
+    end
+  )
+
   ---@param data table|nil
   local function tasks_changed(data)
     vim.api.nvim_exec_autocmds("User", { pattern = "TasksChanged", data = data })

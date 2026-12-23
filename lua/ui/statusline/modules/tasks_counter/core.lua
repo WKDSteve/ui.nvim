@@ -155,6 +155,9 @@ function M.invalidate()
   state.counts = nil
   state.loaded_at = nil
   state.scheduled, state.reading, state.again = false, false, false
+  -- the old pair belongs to the project that was left: an event of the new one (`TasksChanged`) would be compared with
+  -- it and dropped while the read for the new project is still in flight
+  state.vault, state.area = nil, nil
   if registered then
     schedule_refresh()
   end
@@ -194,7 +197,14 @@ local function ensure_autocmds()
   Autocmd.create("BufWritePost", function(args)
     local cfg = config.get()
     local vault = state.vault
-    if not cfg.watch_writes or not vault or not args.file then
+    if not cfg.watch_writes or not args.file then
+      return
+    end
+    if not vault then
+      -- a read is in flight (the project just changed): it may have seen the file before this save
+      if state.reading then
+        M.touch()
+      end
       return
     end
     local file = vim.fs.normalize(args.file):lower()
