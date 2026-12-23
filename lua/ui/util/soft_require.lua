@@ -46,6 +46,11 @@ M.PROBED = {
     mod = "emojis.unicode",
     optional_for = "the unicode table entry of the context menu (emojis.nvim)",
   },
+  {
+    mod = "fileops",
+    optional_for = '"Save as" when the last unnamed buffer is closed, the File fly-out of the '
+      .. "context menu (fileops.nvim)",
+  },
   { mod = "casedesk.sla", optional_for = "the casedesk SLA badge" },
   { mod = "casedesk.config", optional_for = "the casedesk segment" },
   { mod = "runtime-analysis.telemetry", optional_for = "the runtime-analysis traffic light" },

@@ -188,6 +188,19 @@ describe("ui.health", function()
     assert.is_nil(package.loaded[probe], "...without report() having loaded it")
   end)
 
+  it("probes fileops, which closing the last unnamed buffer asks for", function()
+    local named = false
+    for _, c in ipairs(capture()) do
+      if
+        c.msg:find("optional integrations resolve", 1, true)
+        or c.msg:find("not installed, and", 1, true)
+      then
+        named = named or c.msg:find("fileops", 1, true) ~= nil
+      end
+    end
+    assert.is_true(named)
+  end)
+
   it("reports the optional integrations it probes", function()
     local calls = capture()
     local seen = false
