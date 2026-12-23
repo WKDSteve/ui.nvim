@@ -6,6 +6,7 @@ return {
   id = "statusline.idle-git-log",
   feature = "ui.statusline-idle-git-log",
   title = "The idle git log: the last commits show in the statusline while the editor is idle",
+  task = "ui.nvim/abnahme-runde-ui-nvim-im-echten-editor",
   engine = "rpc",
   steps = {
     {

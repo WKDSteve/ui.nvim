@@ -6,6 +6,7 @@ return {
   id = "statusline.lsp-progress",
   feature = "ui.statusline",
   title = "LSP progress: one server's end keeps another's message, a burst of reports redraws a few times",
+  task = "ui.nvim/abnahme-runde-ui-nvim-im-echten-editor",
   engine = "rpc",
   sizes = { { rows = 24, cols = 140 } },
   steps = {

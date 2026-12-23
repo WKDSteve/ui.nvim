@@ -242,7 +242,7 @@ add({ expect = [[_G.text() == ""]], note = "no message is left that no step aske
 return {
   id = "ui.bindings-floats",
   title = "<leader>bq, :UI picker, keys, color, screenkey, zen, notify, winpick and :KitPreview open what they name and close cleanly",
-  task = "ui.nvim/testblatt-bindings-checkliste",
+  task = "ui.nvim/abnahme-runde-ui-nvim-im-echten-editor",
   engine = "rpc",
   sizes = { { rows = 30, cols = 120 } },
   steps = steps,

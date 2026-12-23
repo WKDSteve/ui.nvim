@@ -8,6 +8,7 @@ return {
   id = "statusline.git-branch",
   feature = "ui.statusline-git",
   title = "The git segment: a click switches the branch, the right-click menu shows the status",
+  task = "ui.nvim/abnahme-runde-ui-nvim-im-echten-editor",
   engine = "rpc",
   steps = {
     {
@@ -80,6 +81,7 @@ return {
     },
   },
   manual = {
+    "In a big repository (the nvim config): the left click does not freeze the editor, the picker comes after git, the switch says Switched to branch only after the checkout",
     "With gitsigns.nvim in the real config: the segment shows the branch by itself, a click switches",
   },
 }

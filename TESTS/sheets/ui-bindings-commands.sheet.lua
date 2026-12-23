@@ -129,7 +129,7 @@ add({ expect = [[_G.text() == ""]], note = "no message is left that no step aske
 return {
   id = "ui.bindings-commands",
   title = "The :UI commands of the nvim config answer with the state they name and switch the colorscheme",
-  task = "ui.nvim/testblatt-bindings-checkliste",
+  task = "ui.nvim/abnahme-runde-ui-nvim-im-echten-editor",
   feature = "ui.theme",
   engine = "rpc",
   sizes = { { rows = 30, cols = 120 } },

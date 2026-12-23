@@ -5,6 +5,7 @@ return {
   id = "menu.open-terminal",
   feature = "ui.context-menu",
   title = "The context menu's Open in terminal starts the shell in the file's directory",
+  task = "ui.nvim/abnahme-runde-ui-nvim-im-echten-editor",
   engine = "rpc",
   steps = {
     {
