@@ -221,7 +221,8 @@ M.file = function()
   -- Read from the end, not `([^/\\]+)[/\\]*$`, which is quadratic on a long
   -- last component (a buffer name can be a URL).
   local last = path:reverse():match("^[/\\]*([^/\\]+)")
-  local name = (path == "" and "Empty") or (last and last:reverse())
+  -- No component at all: the root directory (`nvim /`), named by its own path.
+  local name = (path == "" and "Empty") or (last and last:reverse()) or path
 
   if name ~= "Empty" then
     local devicons = require("ui.util.soft_require").try("nvim-web-devicons")
