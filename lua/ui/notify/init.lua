@@ -388,7 +388,7 @@ function M.history_lines()
         lines[#lines + 1] = head .. l
         first = false
       else
-        lines[#lines + 1] = string.rep(" ", #head) .. l
+        lines[#lines + 1] = string.rep(" ", vim.fn.strdisplaywidth(head)) .. l
       end
     end
   end
