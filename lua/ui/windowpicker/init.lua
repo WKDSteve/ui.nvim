@@ -210,8 +210,10 @@ local function run_pick(opts, call)
 
   ---@type string[]
   local chars = {}
-  for i = 1, math.min(#windows, #opts.chars) do
-    chars[i] = opts.chars:sub(i, i)
+  -- By character, not by byte: "öä" are two letters.
+  local letters = vim.fn.split(opts.chars, "\\zs")
+  for i = 1, math.min(#windows, #letters) do
+    chars[i] = letters[i]
   end
 
   ---@type integer[]
@@ -274,9 +276,9 @@ local function run_pick(opts, call)
   if call.focus_lost or not ok or type(code) ~= "number" then
     return nil
   end
-  local picked = vim.fn.nr2char(code):lower()
+  local picked = vim.fn.tolower(vim.fn.nr2char(code))
   for i, char in ipairs(chars) do
-    if char:lower() == picked then
+    if vim.fn.tolower(char) == picked then
       -- getchar() yields to the event loop, so a timer/autocmd had the
       -- whole wait to close the window this letter was assigned to. Every
       -- caller (this config's neo-tree integration, and now :UI winpick)
