@@ -417,10 +417,11 @@ end
 --- slot that was put here on a number the file has given away since moves on to
 --- the next free one (`S.moved`), and that is said.
 ---@return boolean merged  # the slots in memory are not what they were
+---@return string|nil refused  # the file is not one to write over
 local function merge_file()
-  local disk = read_file(S.path)
+  local disk, refused = read_file(S.path)
   if not disk then
-    return false
+    return false, refused
   end
   local numbers = {}
   for n in pairs(disk) do
@@ -529,7 +530,13 @@ function M.flush()
     return false, tostring(mk_err)
   end
 
-  if merge_file() then
+  local merged, refused = merge_file()
+  if refused then
+    -- Still dirty: the next change looks at the file again.
+    say("the slots are not saved: " .. refused, vim.log.levels.ERROR)
+    return false, refused
+  end
+  if merged then
     emit("merge", nil)
   end
 
@@ -724,7 +731,7 @@ end
 --- Look at the data file again: what another Neovim saved since is taken over.
 --- For whoever is about to pick a number.
 function M.refresh()
-  if S.path and not S.blocked and config.get().persist and merge_file() then
+  if S.path and not S.blocked and config.get().persist and (merge_file()) then
     emit("merge", nil)
   end
 end
