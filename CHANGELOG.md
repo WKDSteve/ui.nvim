@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline `search_count`: with `laststatus` below 3 the statusline of an inactive window counts in its own buffer, not in the one of the current window.
 - `ui.slots`: two Neovims that save at the same moment (closed together, say) wait for each other, for at most a second, so neither writes over what the other just saved.
 - `ui.slots`: the data file is saved where a rename is refused (Windows, while another program holds it open): it is written in place then, and the old content is put back when that fails. A data file with hard links keeps them, a write-protected one is left alone and said.
 - `ui.slots`: a data file that became something else after it was read (damaged, or another program's) is not overwritten any more; the slots stay in memory, the reason is said, and the next change tries again.

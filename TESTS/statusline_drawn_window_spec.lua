@@ -1,0 +1,68 @@
+-- See TESTS/config_spec.lua for what these suppressions cover and why.
+---@diagnostic disable: need-check-nil, undefined-field, discard-returns
+
+--- With `laststatus=2` every window has a statusline, and Neovim evaluates the
+--- one of an inactive window while the user stays in another: only
+--- `g:statusline_winid` says which it is. Segments are asked here in a real
+--- redraw of two windows.
+
+describe("a statusline segment of an inactive window", function()
+  local saved, other, current
+
+  --- What `segment` answers for each of the two windows in one redraw.
+  ---@param segment fun(): any
+  ---@return any of_other
+  ---@return any of_current
+  local function drawn(segment)
+    local got = {}
+    _G.__ui_drawn_spec = function()
+      got[vim.g.statusline_winid] = segment()
+      return "x"
+    end
+    vim.o.statusline = "%!v:lua.__ui_drawn_spec()"
+    vim.cmd("redrawstatus!")
+    vim.cmd("redraw!")
+    _G.__ui_drawn_spec = nil
+    vim.o.statusline = ""
+    assert.equals(current, vim.api.nvim_get_current_win())
+    return got[other], got[current]
+  end
+
+  before_each(function()
+    saved = { laststatus = vim.o.laststatus, statusline = vim.o.statusline }
+    vim.cmd("silent! only!")
+    vim.o.laststatus = 2
+    vim.cmd("enew!")
+    other = vim.api.nvim_get_current_win()
+    vim.cmd("new")
+    current = vim.api.nvim_get_current_win()
+  end)
+
+  after_each(function()
+    vim.o.statusline = saved.statusline
+    vim.o.laststatus = saved.laststatus
+    vim.cmd("silent! only!")
+    vim.cmd("enew!")
+  end)
+
+  ---@param win integer
+  ---@param lines string[]
+  ---@param cursor integer[]
+  local function fill(win, lines, cursor)
+    vim.api.nvim_buf_set_lines(vim.api.nvim_win_get_buf(win), 0, -1, false, lines)
+    vim.api.nvim_win_set_cursor(win, cursor)
+  end
+
+  it("search_count counts in the buffer of that window", function()
+    fill(other, { "foo", "foo", "foo" }, { 2, 0 })
+    fill(current, { "foo" }, { 1, 0 })
+    local pattern, hlsearch = vim.fn.getreg("/"), vim.v.hlsearch
+    vim.fn.setreg("/", "foo")
+    vim.v.hlsearch = 1
+    local a, b = drawn(require("ui.statusline.modules.search_count"))
+    vim.fn.setreg("/", pattern)
+    vim.v.hlsearch = hlsearch
+    assert.is_truthy(a:find("[2/3]", 1, true), a)
+    assert.is_truthy(b:find("[1/1]", 1, true), b)
+  end)
+end)

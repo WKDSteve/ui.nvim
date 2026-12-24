@@ -15,7 +15,9 @@ return function()
   -- `timeout` caps how long searchcount may scan for a match count on a
   -- large buffer -- a short timeout degrading to "" is preferable to a
   -- statusline redraw stalling on a pathological search pattern.
-  local ok, result = pcall(vim.fn.searchcount, { maxcount = 0, timeout = 100 })
+  local ok, result = pcall(require("ui.statusline.utils.primitives").in_drawn_win, function()
+    return vim.fn.searchcount({ maxcount = 0, timeout = 100 })
+  end)
   if not ok or type(result) ~= "table" or not result.total or result.total == 0 then
     return ""
   end
