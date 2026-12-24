@@ -333,20 +333,18 @@ top of an existing (or new) segment function, at module-load time, not
 per-render:
 
 ```lua
--- ui.statusline.modules.diagnostics_clickable, in full:
+-- ui.statusline.modules.diagnostics_clickable, without its second and third button:
 local primitives = require("ui.statusline.utils.primitives")
 local clickable = require("ui.statusline.utils.clickable")
 
 return clickable.wrap(primitives.diagnostics, {
-  l = function()
-    vim.diagnostic.goto_next()
-  end,
+  l = jump_to_next, -- vim.diagnostic.jump(), then the message in a window
 })
 ```
 
 | Key | Shows | Needs | Source |
 | --- | --- | --- | --- |
-| `diagnostics_clickable` | `diagnostics`, plus a left click jumps to the next one (`vim.diagnostic.goto_next()`) | — | `ui.statusline.modules.diagnostics_clickable` |
+| `diagnostics_clickable` | `diagnostics`, plus a left click jumps to the next one and shows its message (`vim.diagnostic.jump()`) | — | `ui.statusline.modules.diagnostics_clickable` |
 | `git_clickable` | `git`, plus a left click switches branches (`gitsuite.features.branch.switch()` when gitsuite.nvim is loaded, a bare `vim.ui.select` over local branches otherwise) and a right click opens a `ui.contextmenu` (switch / copy branch name / details). Both act on the repository of the buffer (the branch shown), also when the cwd is another one; there the switch is always the bare picker, gitsuite knows the cwd only | gitsigns.nvim for the text; a `git` executable on `$PATH` for the clicks; gitsuite.nvim optionally, for the picker | `ui.statusline.modules.git_clickable` |
 | `variant` | Active statusline variant name; a left click opens a quick-switch menu over `ui.config.variants.list()`, then runs `:UI variant <name>` | — | `ui.statusline.modules.variant` |
 
