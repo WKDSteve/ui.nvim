@@ -208,6 +208,19 @@ local function lazy_entry(c, mouse)
   end, nil, { icon = c.icon or icons[c.name] or icons.plugin })
 end
 
+--- Whether the contributor's own pre-check lets it in. One that raises leaves
+--- its plugin out, it does not take the menu down with it.
+---@param c Ui.Menu.ContributorSpec
+---@param buf integer
+---@return boolean
+local function applies(c, buf)
+  if c.applies == nil then
+    return true
+  end
+  local ok, pass = pcall(c.applies, buf)
+  return ok and pass and true or false
+end
+
 --- One fly-out per applicable, installed, not-opted-out plugin.
 ---@param buf integer
 ---@param cfg Ui.Menu.Opts
@@ -223,11 +236,7 @@ local function submenus(buf, cfg, mouse, warm)
   vim.list_extend(specs, registered)
 
   for _, c in ipairs(specs) do
-    if
-      integration_on(cfg, c.name)
-      and ft_matches(c.ft, buf)
-      and (c.applies == nil or c.applies(buf))
-    then
+    if integration_on(cfg, c.name) and ft_matches(c.ft, buf) and applies(c, buf) then
       if c.lazy then
         local item = lazy_entry(c, mouse)
         if item then
@@ -242,7 +251,7 @@ local function submenus(buf, cfg, mouse, warm)
         end
         if enabled then
           local ok_s, sub = pcall(mod.submenu)
-          if ok_s and sub then
+          if ok_s and type(sub) == "table" then
             -- Only where the plugin named none of its own: the icon column
             -- belongs to whoever owns the entry.
             sub.icon = sub.icon or c.icon or icons[c.name] or icons.plugin

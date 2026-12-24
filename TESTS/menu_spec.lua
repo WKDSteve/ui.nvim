@@ -1390,3 +1390,31 @@ describe("ui.menu", function()
     end)
   end)
 end)
+
+describe("ui.menu with a broken contributor", function()
+  after_each(function()
+    contributors.reset_runtime()
+    package.loaded["ui_spec_broken.menu"] = nil
+  end)
+
+  it("still builds when its pre-check raises", function()
+    menu.register_contributor({
+      name = "ui_spec_raises",
+      module = "ui_spec_broken.menu",
+      applies = function()
+        error("boom")
+      end,
+    })
+    assert.is_truthy(find(menu.items(), "Save"))
+  end)
+
+  it("still builds when its submenu() returns something else than a table", function()
+    package.loaded["ui_spec_broken.menu"] = {
+      submenu = function()
+        return true
+      end,
+    }
+    menu.register_contributor({ name = "ui_spec_true", module = "ui_spec_broken.menu" })
+    assert.is_truthy(find(menu.items(), "Save"))
+  end)
+end)
