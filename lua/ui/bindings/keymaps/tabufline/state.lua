@@ -321,6 +321,7 @@ local function hop_off_fixedbuf()
     api.nvim_set_current_win(target)
   end
 end
+M.__hop_off_fixedbuf = hop_off_fixedbuf
 
 --- Whether closing `bufnr` would ask about unsaved changes below --
 --- i.e. it reaches that branch at all (not a terminal, not a floating
