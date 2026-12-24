@@ -873,11 +873,23 @@ describe("ui.slots bar", function()
   end)
 
   describe("a long list", function()
-    it("asks the file system only about the chips that are drawn", function()
-      start()
-      for i = 1, 500 do
+    --- Slots whose files are not there. Written to disk once: with the `save_delay_ms = 0` of `start()` every
+    --- add rewrites the whole growing file, which took more than the 30 s of a case under load.
+    ---@param n integer
+    local function add_missing_files(n)
+      local cfg = config.get()
+      local delay = cfg.save_delay_ms
+      cfg.save_delay_ms = 60 * 60 * 1000
+      for i = 1, n do
         store.add({ kind = "file", path = dir .. "/gone/file" .. i .. ".txt" })
       end
+      cfg.save_delay_ms = delay
+      store.flush()
+    end
+
+    it("asks the file system only about the chips that are drawn", function()
+      start()
+      add_missing_files(500)
       local uv = vim.uv or vim.loop
       local original = uv.fs_stat
       local stats = 0
@@ -898,9 +910,7 @@ describe("ui.slots bar", function()
 
     it("builds the list once for a turn of the wheel", function()
       start()
-      for i = 1, 100 do
-        store.add({ kind = "file", path = dir .. "/gone/file" .. i .. ".txt" })
-      end
+      add_missing_files(100)
       chips.open()
       flush()
       local calls = 0
@@ -916,9 +926,7 @@ describe("ui.slots bar", function()
 
     it("does not narrow the bar while the wheel scrolls it", function()
       start({ width = 80 })
-      for i = 1, 300 do
-        store.add({ kind = "file", path = dir .. "/gone/file" .. i .. ".txt" })
-      end
+      add_missing_files(300)
       chips.open()
       flush()
       local widest = 0
@@ -1012,9 +1020,7 @@ describe("ui.slots bar", function()
 
     it("scrolls to a chip far down and draws that one in full", function()
       start()
-      for i = 1, 300 do
-        store.add({ kind = "file", path = dir .. "/gone/file" .. i .. ".txt" })
-      end
+      add_missing_files(300)
       chips.open()
       flush()
       chips.set_focus(250)

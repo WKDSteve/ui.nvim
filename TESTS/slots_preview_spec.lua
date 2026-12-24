@@ -778,9 +778,16 @@ describe("ui.slots preview", function()
     end)
 
     it("does not ask the file system about every slot on a BufLeave", function()
+      -- One write for all of them: with the `save_delay_ms = 0` of `start()` every add rewrites the whole
+      -- growing file, which took more than the 30 s of a case under load.
+      local cfg = config.get()
+      local delay = cfg.save_delay_ms
+      cfg.save_delay_ms = 60 * 60 * 1000
       for i = 1, 400 do
         store.add({ kind = "file", path = dir .. "/other/file" .. i .. ".txt" })
       end
+      cfg.save_delay_ms = delay
+      store.flush()
       local path = write("here.txt", "a\nb\n")
       store.add({ kind = "file", path = path })
       vim.cmd.edit(path)
