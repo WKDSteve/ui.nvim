@@ -111,6 +111,12 @@ local function available_space(cfg)
         if not seen_buffers then
           before[#before + 1] = rendered
         end
+      elseif type(mod) == "string" then
+        -- Fixed text takes its place too.
+        str[#str + 1] = mod
+        if not seen_buffers then
+          before[#before + 1] = mod
+        end
       end
     end
   end

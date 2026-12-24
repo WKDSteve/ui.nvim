@@ -992,3 +992,27 @@ describe("ui.tabline.render with a module that returns no text", function()
     assert.is_truthy(out:find("No Name", 1, true), "the buffers module is drawn too")
   end)
 end)
+
+describe("ui.tabline with a fixed text beside the buffers", function()
+  it("leaves the text its place, so the bar is not wider than the screen", function()
+    local bufs = {}
+    for i = 1, 20 do
+      bufs[i] = vim.api.nvim_create_buf(true, false)
+      vim.api.nvim_buf_set_name(bufs[i], ("ui-spec-fixed-text-%d.lua"):format(i))
+    end
+    vim.t.bufs = bufs
+    local out = require("ui.tabline.render").generate({
+      order = { "label", "buffers" },
+      modules = { label = "a label of thirty characters.." },
+      bufwidth = 20,
+    })
+    vim.t.bufs = nil
+    -- without the filler behind the tabs, which takes all the room there is
+    local text = out:gsub("%%=", "")
+    local width = vim.api.nvim_eval_statusline(text, { use_tabline = true, maxwidth = 1000 }).width
+    for _, b in ipairs(bufs) do
+      vim.api.nvim_buf_delete(b, { force = true })
+    end
+    assert.is_true(width <= vim.o.columns, ("%d columns of %d"):format(width, vim.o.columns))
+  end)
+end)
