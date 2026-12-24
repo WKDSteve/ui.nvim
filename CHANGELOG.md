@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.slots`: switching it off (or a second `setup()`) gives a key back the mapping it had before, and leaves a mapping alone that was made on it since; both were deleted.
 - `ui.slots`: adding the current file through the slot editor (`a` in the panel, `:UI slots edit`) works for a name with braces or `$NAME`; the slot pointed at another file.
 - Statusline hover: switching it off puts back a `<MouseMove>` mapping of your own that it had replaced.
 - Tabline: dragging a tab in a buffer with its own `<LeftDrag>`/`<LeftRelease>` mapping no longer deletes the global mapping of the same key.
