@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.slots`: a slot added here no longer takes a number that a second Neovim gave away meanwhile. `add()` looks at the data file before it picks a number, and a slot whose number is taken before it is written moves to the next free one and says which.
 - `ui.slots`: the data file is read again before it is written, so a slot that a second Neovim or a sync tool added, changed or deleted in the meantime is taken over instead of overwritten. Only the slots changed here are written over it: a slot deleted here stays deleted, and where both sides changed the same slot the later write wins.
 - `ui.menu`: "Code Actions" has an icon like every other row.
 - Statusline git menu: "Copy branch name" says that there is no clipboard provider instead of reporting a copy; the unnamed register gets the name.

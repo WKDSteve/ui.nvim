@@ -49,6 +49,15 @@ describe("ui.slots.store, with a data file others write too", function()
     return out
   end
 
+  ---@param text string
+  ---@return boolean
+  local function said(text)
+    vim.wait(200, function()
+      return table.concat(messages, "\n"):find(text, 1, true) ~= nil
+    end, 5)
+    return table.concat(messages, "\n"):find(text, 1, true) ~= nil
+  end
+
   --- An empty store on a throw-away folder. The delay is long: a case decides
   --- itself when the slots are written.
   ---@param opts table|nil
@@ -187,5 +196,75 @@ describe("ui.slots.store, with a data file others write too", function()
     store.set(1, { kind = "file", path = "mine again" })
     store.flush()
     assert.same({ "set", "set", "merge" }, events)
+  end)
+
+  describe("a number both sides gave away", function()
+    it("add() takes the next free one of the file as it is now", function()
+      elsewhere({ "one", "two", "three", "theirs", [6] = "theirs too" })
+      assert.equals(5, store.add({ kind = "file", path = "mine" }))
+      assert.equals(7, store.add({ kind = "file", path = "mine too" }))
+      assert.is_true(store.flush())
+      assert.same({ "one", "two", "three", "theirs", "mine", "theirs too", "mine too" }, on_disk())
+    end)
+
+    it("moves the slot added here on when it was taken before the write, and says so", function()
+      assert.equals(4, store.add({ kind = "file", path = "mine" }))
+      elsewhere({ "one", "two", "three", "theirs", "theirs too" })
+      assert.is_true(store.flush())
+      local want = { "one", "two", "three", "theirs", "theirs too", "mine" }
+      assert.same(want, on_disk())
+      assert.same(want, in_memory())
+      assert.is_true(said("slot 4 was taken elsewhere in the meantime, now slot 6"))
+    end)
+
+    it("add() answers with the number the slot really got when it is written at once", function()
+      fresh({ save_delay_ms = 0 })
+      local json = require("lib.nvim.fs.json")
+      local original, reads = json.read, 0
+      json.read = function(...)
+        reads = reads + 1
+        if reads == 2 then
+          -- between the look for a free number and the write
+          elsewhere({ "one", "two", "three", "theirs" })
+        end
+        return original(...)
+      end
+      local n = store.add({ kind = "file", path = "mine" })
+      json.read = original
+      assert.equals(5, n)
+      assert.same({ "one", "two", "three", "theirs", "mine" }, on_disk())
+    end)
+
+    it("does not lose the other slot to a move onto its number", function()
+      store.move(1, 4)
+      elsewhere({ "one", "two", "three", "theirs" })
+      assert.is_true(store.flush())
+      assert.equals("theirs", on_disk()[4])
+      assert.is_true(vim.tbl_contains(vim.tbl_values(on_disk()), "one"))
+    end)
+
+    it("does not delete the other slot for one that came and went here", function()
+      store.set(4, { kind = "file", path = "mine" })
+      store.clear(4)
+      elsewhere({ "one", "two", "three", "theirs" })
+      assert.is_true(store.flush())
+      assert.equals("theirs", on_disk()[4])
+    end)
+
+    it("moves a slot of this session only out of the way too", function()
+      store.set(4, { kind = "cmd", cmd = "echo" })
+      elsewhere({ "one", "two", "three", "theirs" })
+      store.set(1, { kind = "file", path = "mine" })
+      assert.is_true(store.flush())
+      assert.same({ "mine", "two", "three", "theirs", "cmd" }, in_memory())
+      assert.same({ "mine", "two", "three", "theirs" }, on_disk())
+    end)
+
+    it("is no conflict when both put the same there", function()
+      store.add({ kind = "file", path = "same" })
+      elsewhere({ "one", "two", "three", "same" })
+      assert.is_true(store.flush())
+      assert.same({ "one", "two", "three", "same" }, on_disk())
+    end)
   end)
 end)

@@ -65,6 +65,7 @@ local MAX_N = config.MAX_N
 ---@field reported table<string, boolean>
 ---@field seen table<integer, Ui.Slots.Slot>  # the slots of the data file as last read or written
 ---@field changed table<integer, true|table>  # numbers changed here since then; a table is the patch of `update()`
+---@field moved table<integer, integer>  # number given up for another slot -> number instead, during one `set()`
 local S = {
   fixed = {},
   dynamic = {},
@@ -80,6 +81,7 @@ local S = {
   reported = {},
   seen = {},
   changed = {},
+  moved = {},
 }
 
 ---@param msg string
@@ -365,7 +367,7 @@ end
 --- Read the data file of the current scope into `S.dynamic`.
 local function load_file()
   S.dynamic, S.blocked, S.path, S.root = {}, nil, nil, nil
-  S.seen, S.changed = {}, {}
+  S.seen, S.changed, S.moved = {}, {}, {}
   if not config.get().persist then
     return
   end
@@ -383,8 +385,19 @@ local function load_file()
   S.seen = vim.deepcopy(S.dynamic)
 end
 
+---@param a table
+---@param b table
+---@return boolean
+local function same_slot(a, b)
+  a, b = clean(a, 0), clean(b, 0)
+  a.n, b.n = nil, nil
+  return vim.deep_equal(a, b)
+end
+
 --- Take over what changed in the data file since it was last read or written.
---- Only the numbers that were not changed here: those are written over it.
+--- Only the numbers that were not changed here: those are written over it. A
+--- slot that was put here on a number the file has given away since moves on to
+--- the next free one (`S.moved`), and that is said.
 ---@return boolean merged  # the slots in memory are not what they were
 local function merge_file()
   local disk = read_file(S.path)
@@ -399,13 +412,32 @@ local function merge_file()
     numbers[n] = true
   end
   local merged = false
+  local homeless = {}
   for n in pairs(numbers) do
+    local came = disk[n] ~= nil and S.seen[n] == nil
+    if came and S.dynamic[n] and not same_slot(S.dynamic[n], disk[n]) then
+      -- Two new slots on one number: the one in the file has it.
+      homeless[#homeless + 1] = { n = n, slot = S.dynamic[n], changed = S.changed[n] }
+      S.changed[n] = nil
+    elseif came and not S.dynamic[n] then
+      -- Added and cleared here before it was ever written: nothing of the file was meant.
+      S.changed[n] = nil
+    end
     if not S.changed[n] and not vim.deep_equal(disk[n], S.seen[n]) then
       S.dynamic[n] = vim.deepcopy(disk[n])
       merged = true
     end
   end
   S.seen = disk
+  table.sort(homeless, function(a, b)
+    return a.n < b.n
+  end)
+  for _, lost in ipairs(homeless) do
+    local n = M.next_free()
+    S.dynamic[n], S.changed[n], S.moved[lost.n] = lost.slot, lost.changed, n
+    local label = require("ui.slots.kinds.registry").render(present(n, lost.slot, false)).label
+    say(("slot %d was taken elsewhere in the meantime, now slot %d: %s"):format(lost.n, n, label))
+  end
   return merged
 end
 
@@ -652,12 +684,21 @@ function M.set(n, slot)
     return false, limit_err
   end
   S.dynamic[n] = copy
+  S.moved = {}
   touch({ n })
-  emit("set", n)
+  emit("set", S.moved[n] or n)
   return true
 end
 
---- Take the lowest free number for `slot`.
+--- Look at the data file again: what another Neovim saved since is taken over.
+--- For whoever is about to pick a number.
+function M.refresh()
+  if S.path and not S.blocked and config.get().persist and merge_file() then
+    emit("merge", nil)
+  end
+end
+
+--- Take the lowest free number for `slot`, in the data file as it is now.
 ---@param slot table
 ---@return integer|nil n
 ---@return string|nil err
@@ -666,12 +707,13 @@ function M.add(slot)
   if not ok then
     return nil, err
   end
+  M.refresh()
   local n = M.next_free()
   local set_ok, set_err = M.set(n, slot)
   if not set_ok then
     return nil, set_err
   end
-  return n
+  return S.moved[n] or n
 end
 
 --- Merge `patch` into slot `n`. `vim.NIL` as a value removes that field (a Lua
@@ -870,7 +912,7 @@ function M.reset()
   S.dirty = false
   S.gen = S.gen + 1
   S.listeners, S.reported = {}, {}
-  S.seen, S.changed = {}, {}
+  S.seen, S.changed, S.moved = {}, {}, {}
 end
 
 return M
