@@ -613,7 +613,7 @@ describe("ui.slots.kinds", function()
 
     it("hands the address to a launcher that is no shell on Windows", function()
       local kind = require("ui.slots.kinds.url")
-      assert.same({ cmd = { "rundll32", "url.dll,FileProtocolHandler" } }, kind.opener(true))
+      assert.same({ cmd = { "rundll32.exe", "url.dll,FileProtocolHandler" } }, kind.opener(true))
       assert.is_nil(kind.opener(false))
       local given
       vim.ui.open = function(url, opts)
@@ -625,11 +625,52 @@ describe("ui.slots.kinds", function()
       assert.same(kind.opener(), given.opts)
     end)
 
+    it("uses the same launcher on WSL, and a file of WSL goes by its Windows path", function()
+      local real_has, name = vim.fn.has, "lib.nvim.cross.open_default"
+      local real_open, given, paths = package.loaded[name], {}, {}
+      vim.fn.has = function(feature)
+        if feature == "wsl" then
+          return 1
+        end
+        return feature == "win32" and 0 or real_has(feature)
+      end
+      package.loaded[name] = function(path, opts)
+        paths[#paths + 1] = { path, opts }
+        return true
+      end
+      vim.ui.open = function(url, opts)
+        given[#given + 1] = { url, opts and opts.cmd }
+        return {}, nil
+      end
+      local file = vim.fn.tempname() .. " $HOME.txt"
+      vim.fn.writefile({ "x" }, file)
+      local done, err = pcall(function()
+        for _, url in ipairs({ "https://example.org/?a=1&b=2", "file:///C:/none.txt" }) do
+          assert.is_true((registry.apply({ kind = "url", url = url, fixed = true })))
+          assert.same({ url, { "rundll32.exe", "url.dll,FileProtocolHandler" } }, given[#given])
+        end
+        local slot = { kind = "url", url = vim.uri_from_fname(file), fixed = true }
+        assert.is_true((registry.apply(slot)))
+        assert.equals(2, #given)
+        assert.equals(1, #paths)
+        assert.equals(
+          vim.fs.normalize(file, { expand_env = false }),
+          vim.fs.normalize(paths[1][1], { expand_env = false })
+        )
+        assert.same({ literal = true }, paths[1][2])
+      end)
+      vim.fn.has, package.loaded[name] = real_has, real_open
+      vim.fn.delete(file)
+      if not done then
+        error(err, 0)
+      end
+    end)
+
     it("sends non-ASCII characters as %XX through the Windows launcher only", function()
       local kind = require("ui.slots.kinds.url")
       local original = kind.opener
       kind.opener = function()
-        return { cmd = { "rundll32", "url.dll,FileProtocolHandler" } }
+        return { cmd = { "rundll32.exe", "url.dll,FileProtocolHandler" } }
       end
       registry.apply({ kind = "url", url = "https://example.org/caf\195\169" })
       kind.opener = function()
