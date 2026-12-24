@@ -413,7 +413,7 @@ describe("ui.contextmenu (ported from ui.contextmenu's TESTS/contextmenu_spec.lu
     -- <MouseMove> is a real, mappable key (like <LeftMouse>), gated behind
     -- 'mousemoveevent' -- not an autocmd event. Skipped outright on a Neovim
     -- where setting that option itself errors (older than this plugin's own
-    -- 0.10 floor): hover is a silent no-op there, nothing to assert.
+    -- 0.11 minimum): hover is a silent no-op there, nothing to assert.
 
     if pcall(function()
       vim.o.mousemoveevent = vim.o.mousemoveevent
