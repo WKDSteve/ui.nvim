@@ -547,7 +547,7 @@ describe("ui.statusline.menu", function()
     -- see TESTS/README.md). A fixture entry is used rather than relying on
     -- today's real catalog text landing exactly on the boundary by luck.
     local fixture_key = "zzz_test_multibyte_fixture"
-    local summary = ("a"):rep(40) .. "🟢" .. ("b"):rep(10)
+    local summary = ("a"):rep(39) .. "🟢" .. ("b"):rep(10)
     table.insert(catalog, { key = fixture_key, summary = summary, builtin = false, used_by = {} })
 
     -- `catalog` is a shared module-level singleton (every spec in this
@@ -577,7 +577,23 @@ describe("ui.statusline.menu", function()
     end
 
     assert.is_true(ok, tostring(label))
-    assert.equals(fixture_key .. " — " .. ("a"):rep(40) .. "🟢" .. "…", label)
+    assert.equals(fixture_key .. " — " .. ("a"):rep(39) .. "🟢" .. "…", label)
+  end)
+
+  it("keeps every summary of the 'Add module' rows within its 42 columns", function()
+    local adds = {}
+    for _, item in ipairs(menu.items("mode")) do
+      if item.name == "Add module" then
+        adds = item.items
+      end
+    end
+    assert.is_true(#adds > 0)
+    local longest = 0
+    for _, item in ipairs(adds) do
+      local summary = item.name:match(" — (.*)$")
+      longest = math.max(longest, vim.fn.strdisplaywidth(summary))
+    end
+    assert.equals(42, longest)
   end)
 
   it("add_module (via the 'Add module' submenu) appends the key to the live order", function()

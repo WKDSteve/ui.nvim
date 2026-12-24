@@ -46,10 +46,17 @@ end
 ---@param max_width integer
 ---@return string
 local function truncate(text, max_width)
-  if vim.fn.strdisplaywidth(text) > max_width then
-    return vim.fn.strcharpart(text, 0, max_width - 1) .. "…"
+  if vim.fn.strdisplaywidth(text) <= max_width then
+    return text
   end
-  return text
+  -- A character is one cell or two: the count to start with is at most too long.
+  local chars = max_width - 1
+  local cut = vim.fn.strcharpart(text, 0, chars)
+  while chars > 0 and vim.fn.strdisplaywidth(cut .. "…") > max_width do
+    chars = chars - 1
+    cut = vim.fn.strcharpart(text, 0, chars)
+  end
+  return cut .. "…"
 end
 
 --- The first `n` words of `text`, stripped of trailing punctuation and
