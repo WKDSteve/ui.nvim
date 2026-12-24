@@ -548,7 +548,7 @@ local function attach_keys()
     local path = S.from_path
     away(function(back)
       require("ui.slots.view.editor").open({
-        defaults = path and { path = path } or nil,
+        defaults = path and { path = require("ui.slots.util").literal(path) } or nil,
         on_close = back,
       })
     end, current())
@@ -653,7 +653,7 @@ function M.open(opts)
     or api.nvim_get_current_win()
   local name = api.nvim_buf_get_name(api.nvim_win_get_buf(S.from))
   S.from_path = (name ~= "" and vim.bo[api.nvim_win_get_buf(S.from)].buftype == "")
-      and vim.fs.normalize(name)
+      and vim.fs.normalize(name, { expand_env = false })
     or nil
 
   local cfg = config.get()

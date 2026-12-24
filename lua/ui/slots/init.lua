@@ -215,8 +215,7 @@ function M.add(slot, n)
       return nil, "no file"
     end
     local path = vim.fs.normalize(name, { expand_env = false })
-    -- Braces in a file name are written doubled: `{{` is a literal `{`.
-    slot = { kind = "file", path = (path:gsub("{", "{{"):gsub("}", "}}")) }
+    slot = { kind = "file", path = util.literal(name) }
     -- Already there? Say which slot instead of adding a twin.
     local normkey = require("lib.nvim.fs.normkey")
     local key = normkey(path)
@@ -371,7 +370,7 @@ function M.edit(n, opts)
   local path = nil
   local name = vim.api.nvim_buf_get_name(0)
   if not num and name ~= "" and vim.bo.buftype == "" then
-    path = vim.fs.normalize(name, { expand_env = false })
+    path = util.literal(name)
   end
   require("ui.slots.view.editor").open({
     n = num,

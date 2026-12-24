@@ -37,4 +37,12 @@ function M.normalize(path)
   return vim.fs.normalize(path, { expand_env = not literal })
 end
 
+--- The name of an existing file as the `path` of a slot: `$NAME` stays text and
+--- braces are written doubled (`{{` is a literal `{`), so the slot opens this file.
+---@param name string
+---@return string
+function M.literal(name)
+  return (vim.fs.normalize(name, { expand_env = false }):gsub("{", "{{"):gsub("}", "}}"))
+end
+
 return M
