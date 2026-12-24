@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline module `idle_git_log`: in a folder called `$NAME` it shows the commits of that repository, not those of the folder the variable names.
 - Statusline: the saved order stays in the state folder of Neovim when a folder in its path is called `$NAME`.
 - `ui.context`: the same for `state_file`.
 - `ui.slots`: `~` and `$VAR` in `data_dir` are expanded once. With a folder that is really called `$NAME` (the current directory, or in the value of the variable) the slots were saved in another folder.
