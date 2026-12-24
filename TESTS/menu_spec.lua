@@ -1418,3 +1418,22 @@ describe("ui.menu with a broken contributor", function()
     assert.is_truthy(find(menu.items(), "Save"))
   end)
 end)
+
+describe("ui.menu Paste Content", function()
+  it("pastes copied lines without an empty one behind them", function()
+    vim.cmd("enew!")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "top" })
+    local getreg = vim.fn.getreg
+    vim.fn.getreg = function(name, ...)
+      if name == "+" then
+        return "one\ntwo\n"
+      end
+      return getreg(name, ...)
+    end
+    local ok, err = pcall(find(menu.items(), "Paste Content").cmd)
+    vim.fn.getreg = getreg
+    assert.is_true(ok, tostring(err))
+    assert.same({ "top", "one", "two" }, vim.api.nvim_buf_get_lines(0, 0, -1, false))
+    vim.cmd("bwipeout!")
+  end)
+end)
