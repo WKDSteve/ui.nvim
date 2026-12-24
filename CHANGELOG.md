@@ -38,6 +38,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 - The state files of `ui.context` and `ui.statusline` (what `:UI sticky` and `:UI variant` keep) are replaced as a whole: a full disk or a crash while saving no longer leaves an empty file.
 - Statusline breadcrumbs: with `laststatus` below 3 the symbol chain of an inactive window is the one around its own cursor; before, every window showed that of the current one next to its own file name.
 - Statusline cursor progress (`cursor_ctl`): with `laststatus` below 3 the row and column percentage of an inactive window are those of its own cursor, not of the current window's.
+- Statusline module `diagnostics_clickable`: the click no longer calls `vim.diagnostic.goto_next()`, which Neovim 0.12 reports as deprecated; the jump and the window with the message are the same.
 - Statusline `search_count`: with `laststatus` below 3 the statusline of an inactive window counts in its own buffer, not in the one of the current window.
 - `ui.slots`: a number beyond 2^53 (up to 2^64) in a slot is left out and named, and the other slots are saved. With a lib.nvim that refuses to encode such a number, one of them kept all slots from being saved; a data file that holds one is copied before it is saved again.
 - `ui.slots`: two Neovims that save at the same moment (closed together, say) wait for each other, for at most a second, so neither writes over what the other just saved.
