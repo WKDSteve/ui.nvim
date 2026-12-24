@@ -30,9 +30,9 @@
 --- changed or went elsewhere is taken over, one that was deleted here stays
 --- deleted, and where both sides changed the same slot the later write wins.
 ---
---- Writes are batched over `save_delay_ms`, go through `lib.nvim.fs.json`
---- (temp file, then rename) and `flush()` runs on `VimLeavePre` (wired by
---- `ui.slots`) and before the scope changes. A failed write is reported and
+--- Writes are batched over `save_delay_ms`, go through `ui.util.safe_write`
+--- (temp file, then rename; in place where a rename will not do), and `flush()`
+--- runs on `VimLeavePre` (wired by `ui.slots`) and before the scope changes. A failed write is reported and
 --- the slots stay dirty, so the next change tries again; nothing here claims
 --- "saved" before the write succeeded.
 
@@ -572,8 +572,12 @@ function M.flush()
 
   local snap = snapshot()
   local limit = config.get().max_file_kb * 1024
-  local encoded_ok, encoded = pcall(vim.json.encode, snap)
-  if encoded_ok and #encoded > limit then
+  local encoded, encode_err = require("lib.nvim.json").encode(snap)
+  if not encoded then
+    say("could not save the slots: " .. tostring(encode_err), vim.log.levels.ERROR)
+    return false, encode_err
+  end
+  if #encoded > limit then
     -- What would not be read back is not written: the next start would block.
     local msg = ("the slots take more than %d KB and are not saved"):format(
       config.get().max_file_kb
@@ -582,7 +586,7 @@ function M.flush()
     return false, msg
   end
 
-  local ok, err = require("lib.nvim.fs.json").write(S.path, snap)
+  local ok, err = require("ui.util.safe_write")(S.path, encoded .. "\n")
   if not ok then
     -- Every failure is told, not only the first: staying silent here is
     -- what lets someone keep adding slots that never reach the disk.
