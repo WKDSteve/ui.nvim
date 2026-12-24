@@ -1,0 +1,191 @@
+-- See TESTS/config_spec.lua for what these suppressions cover and why.
+---@diagnostic disable: need-check-nil, undefined-field, discard-returns
+
+--- `ui.slots.store` -- a data file that something else writes too: a second
+--- Neovim of the same project, or a sync tool. The other side is played by
+--- writing the file directly.
+
+local config = require("ui.slots.config")
+local store = require("ui.slots.store")
+
+describe("ui.slots.store, with a data file others write too", function()
+  local dir, messages, original_notify
+
+  local function data_file()
+    return dir .. "/global.json"
+  end
+
+  --- What the file holds: the path of the slot per number.
+  ---@return table<integer, string>
+  local function on_disk()
+    local text = table.concat(vim.fn.readfile(data_file()), "\n")
+    local out = {}
+    for _, slot in ipairs(vim.json.decode(text).slots) do
+      out[slot.n] = slot.path
+    end
+    return out
+  end
+
+  --- The other side saves: exactly these slots.
+  ---@param slots table<integer, string|table>
+  local function elsewhere(slots)
+    local list = {}
+    for n, slot in pairs(slots) do
+      slot = type(slot) == "table" and vim.deepcopy(slot) or { path = slot }
+      slot.n, slot.kind = n, "file"
+      list[#list + 1] = slot
+    end
+    local text = vim.json.encode({ format = "ui.slots", version = 1, slots = list })
+    vim.fn.writefile({ text }, data_file())
+  end
+
+  --- What the store holds: the path of the slot per number.
+  ---@return table<integer, string>
+  local function in_memory()
+    local out = {}
+    for _, slot in ipairs(store.list()) do
+      out[slot.n] = slot.path or slot.kind
+    end
+    return out
+  end
+
+  --- An empty store on a throw-away folder. The delay is long: a case decides
+  --- itself when the slots are written.
+  ---@param opts table|nil
+  local function fresh(opts)
+    store.reset()
+    config.setup(
+      vim.tbl_extend(
+        "force",
+        { data_dir = dir, scope = "global", save_delay_ms = 60000 },
+        opts or {}
+      )
+    )
+    store.reload()
+  end
+
+  before_each(function()
+    dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    messages = {}
+    original_notify = vim.notify
+    vim.notify = function(msg)
+      messages[#messages + 1] = msg
+    end
+    fresh()
+    store.add({ kind = "file", path = "one" })
+    store.add({ kind = "file", path = "two" })
+    store.add({ kind = "file", path = "three" })
+    assert.is_true(store.flush())
+  end)
+
+  after_each(function()
+    vim.wait(20)
+    store.reset()
+    config.reset()
+    vim.notify = original_notify
+    vim.fn.delete(dir, "rf")
+  end)
+
+  describe("a slot changed elsewhere", function()
+    it("that is new there stays when slots are written here", function()
+      elsewhere({ "one", "two", "three", [7] = "theirs" })
+      assert.is_true(store.set(1, { kind = "file", path = "mine" }))
+      assert.is_true(store.flush())
+      local want = { "mine", "two", "three", [7] = "theirs" }
+      assert.same(want, on_disk())
+      assert.same(want, in_memory())
+    end)
+
+    it("keeps its new content when another one is edited, moved or cleared here", function()
+      for _, change in ipairs({
+        function()
+          store.update(1, { label = "x" })
+        end,
+        function()
+          store.move(1, 9)
+        end,
+        function()
+          store.clear(1)
+        end,
+      }) do
+        elsewhere({ "one", "two", "three" })
+        store.reload()
+        elsewhere({ "one", "two", "theirs" })
+        change()
+        assert.is_true(store.flush())
+        assert.equals("theirs", on_disk()[3])
+        assert.equals("theirs", store.get(3).path)
+      end
+    end)
+
+    it("stays deleted when it was deleted there", function()
+      elsewhere({ "one", [3] = "three" })
+      store.set(1, { kind = "file", path = "mine" })
+      assert.is_true(store.flush())
+      assert.same({ "mine", [3] = "three" }, on_disk())
+      assert.is_nil(store.get(2))
+    end)
+
+    it("outlives a clear of all slots, which only knew the ones it showed", function()
+      elsewhere({ "one", "two", "three", [7] = "theirs" })
+      store.clear_all()
+      assert.is_true(store.flush())
+      assert.same({ [7] = "theirs" }, on_disk())
+    end)
+  end)
+
+  it("does not bring back a slot that was deleted here", function()
+    elsewhere({ "one", "two", "three", [7] = "theirs" })
+    store.clear(2)
+    assert.is_true(store.flush())
+    assert.same({ "one", [3] = "three", [7] = "theirs" }, on_disk())
+    store.set(1, { kind = "file", path = "again" })
+    assert.is_true(store.flush())
+    assert.is_nil(on_disk()[2])
+    assert.is_nil(store.get(2))
+  end)
+
+  it("lets the later write win where both sides changed the same slot", function()
+    elsewhere({ "one", "theirs", "three" })
+    store.set(2, { kind = "file", path = "mine" })
+    assert.is_true(store.flush())
+    assert.same({ "one", "mine", "three" }, on_disk())
+  end)
+
+  it("writes no slot it would refuse to read, and does not copy the file for it", function()
+    -- `file:` addresses are for setup() only; the store itself does not check that.
+    store.set(4, { kind = "url", url = "file:///x" })
+    for i = 1, 3 do
+      store.set(1, { kind = "file", path = "mine" .. i })
+      assert.is_true(store.flush())
+    end
+    assert.is_nil(table.concat(vim.fn.readfile(data_file())):find("file:", 1, true))
+    local names = {}
+    for name in vim.fs.dir(dir) do
+      names[#names + 1] = name
+    end
+    assert.same({ "global.json" }, names)
+  end)
+
+  it("keeps all slots when the file is gone", function()
+    vim.fn.delete(data_file())
+    store.set(1, { kind = "file", path = "mine" })
+    assert.is_true(store.flush())
+    assert.same({ "mine", "two", "three" }, on_disk())
+  end)
+
+  it("tells the views, and only when something came from elsewhere", function()
+    local events = {}
+    store.on_change(function(event)
+      events[#events + 1] = event
+    end)
+    store.set(1, { kind = "file", path = "mine" })
+    store.flush()
+    assert.same({ "set" }, events)
+    elsewhere({ "mine", "two", "three", "four" })
+    store.set(1, { kind = "file", path = "mine again" })
+    store.flush()
+    assert.same({ "set", "set", "merge" }, events)
+  end)
+end)
