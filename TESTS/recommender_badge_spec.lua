@@ -17,8 +17,32 @@
 
 local recommender_badge = require("ui.statusline.modules.recommender_badge")
 
+local COMPONENT = "recommender.statusline"
+
 local function uninstall()
-  package.loaded["recommender.statusline"] = nil
+  package.loaded["recommender"] = nil
+  package.loaded[COMPONENT] = nil
+  package.preload[COMPONENT] = nil
+end
+
+---Put the component where `require` finds it; the count of its loads.
+---@param load fun(): any
+---@return { loads: integer }
+local function installed(load)
+  local seen = { loads = 0 }
+  package.preload[COMPONENT] = function()
+    seen.loads = seen.loads + 1
+    return load()
+  end
+  return seen
+end
+
+local function badge_of_three()
+  return {
+    status = function()
+      return " 3 alias suggestions open for this file "
+    end,
+  }
 end
 
 describe("ui.statusline.modules.recommender_badge", function()
@@ -27,6 +51,40 @@ describe("ui.statusline.modules.recommender_badge", function()
   it("renders empty when recommender.nvim is not installed", function()
     uninstall()
     assert.equals("", recommender_badge())
+  end)
+
+  it("does not pull the plugin in before it is loaded", function()
+    local seen = installed(badge_of_three)
+    assert.equals("", recommender_badge())
+    assert.equals(0, seen.loads)
+    assert.is_nil(package.loaded[COMPONENT])
+    assert.is_nil(package.loaded["recommender"])
+  end)
+
+  it("appears once the plugin is loaded, although nothing else loads the component", function()
+    local seen = installed(badge_of_three)
+    package.loaded["recommender"] = { setup = function() end }
+    for _ = 1, 20 do
+      assert.equals(" 3 alias suggestions open for this file ", recommender_badge())
+    end
+    assert.equals(1, seen.loads)
+  end)
+
+  it("tries a component that cannot be loaded once, not on every redraw", function()
+    local seen = installed(function()
+      error("broken")
+    end)
+    package.loaded["recommender"] = { setup = function() end }
+    for _ = 1, 20 do
+      assert.equals("", recommender_badge())
+    end
+    assert.equals(1, seen.loads)
+
+    -- the plugin loaded anew (after an update, say): one more try
+    local again = installed(badge_of_three)
+    package.loaded["recommender"] = { setup = function() end }
+    assert.equals(" 3 alias suggestions open for this file ", recommender_badge())
+    assert.equals(1, again.loads)
   end)
 
   it("renders empty when there is nothing to suggest", function()
