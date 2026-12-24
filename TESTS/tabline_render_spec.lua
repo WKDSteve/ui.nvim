@@ -1016,3 +1016,30 @@ describe("ui.tabline with a fixed text beside the buffers", function()
     assert.is_true(width <= vim.o.columns, ("%d columns of %d"):format(width, vim.o.columns))
   end)
 end)
+
+describe("ui.tabline.render.disable() and 'showtabline'", function()
+  local render = require("ui.tabline.render")
+  local cfg = { order = {}, modules = {} }
+  local real = vim.o.showtabline
+
+  after_each(function()
+    render.disable()
+    vim.o.showtabline = real
+  end)
+
+  it("puts the value back, also after a second enable()", function()
+    vim.o.showtabline = 1
+    render.enable(cfg)
+    render.enable(cfg)
+    render.disable()
+    assert.equals(1, vim.o.showtabline)
+  end)
+
+  it("leaves a value alone that was set since", function()
+    vim.o.showtabline = 1
+    render.enable(cfg)
+    vim.o.showtabline = 0
+    render.disable()
+    assert.equals(0, vim.o.showtabline)
+  end)
+end)

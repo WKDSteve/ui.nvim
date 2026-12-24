@@ -90,6 +90,10 @@ end
 ---@type Ui.Tabline.Config|nil
 local current = nil
 
+--- `'showtabline'` as it was before `enable()`, for `disable()`.
+---@type integer|nil
+local saved_showtabline = nil
+
 --- Turn `cfg` into `vim.o.tabline`, make `vim.o.showtabline` unconditional
 --- (`2`, always shown -- NvChad's own `lazyload` option is not ported; a
 --- tabline that appears/disappears as buffers are opened is a bigger
@@ -98,6 +102,9 @@ local current = nil
 ---@param cfg Ui.Tabline.Config
 ---@return nil
 function M.enable(cfg)
+  if not current then
+    saved_showtabline = vim.o.showtabline
+  end
   current = cfg
   highlights.ensure()
   vim.o.showtabline = 2
@@ -113,12 +120,17 @@ function M.render()
   return M.generate(current)
 end
 
---- Undo `enable()`: restore Neovim's own tabline and stop tracking the
+--- Undo `enable()`: restore Neovim's own tabline and `'showtabline'`, and stop tracking the
 --- config `render()` was reading.
 ---@return nil
 function M.disable()
   current = nil
   vim.o.tabline = ""
+  -- Only while it is still ours: a value set since is the user's.
+  if saved_showtabline and vim.o.showtabline == 2 then
+    vim.o.showtabline = saved_showtabline
+  end
+  saved_showtabline = nil
 end
 
 --- The config `enable()` last stored, or nil. For tests and `:checkhealth`.

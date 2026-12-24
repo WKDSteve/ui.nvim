@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Tabline: `require("ui.tabline.render").disable()` puts `'showtabline'` back; an empty default tabline stayed on the screen.
 - Tabline: a fixed text in `order` counts towards the width, so the buffer tabs beside it are not pushed off the screen and a click hits the tab under the pointer.
 - Tabline: a module that returns a table or `true` renders empty with a warning (as in the statusline) instead of blanking the whole tabline and the buffer tabs.
 - `ui.slots`: switching it off (or a second `setup()`) gives a key back the mapping it had before, and leaves a mapping alone that was made on it since; both were deleted.
