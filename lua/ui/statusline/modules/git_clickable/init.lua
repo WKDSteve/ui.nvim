@@ -33,6 +33,8 @@ local notify = require("lib.nvim.notify").create("[ui.statusline.modules.git_cli
 --- not the one of the cwd; `nil` when the cwd is right. The segment shows the
 --- branch of the buffer (gitsigns), and a file of another repository or of a
 --- linked worktree is open often enough: a click must act on what it shows.
+--- Also when that folder is gone by now: git then says so, while the cwd would
+--- be another repository.
 ---@return string|nil
 local function shown_dir()
   local win = vim.o.laststatus == 3 and 0 or vim.fn.getmousepos().winid
@@ -41,7 +43,7 @@ local function shown_dir()
   end
   local status = vim.b[vim.api.nvim_win_get_buf(win)].gitsigns_status_dict
   local root = type(status) == "table" and status.root or nil
-  if type(root) ~= "string" or root == "" or vim.fn.isdirectory(root) == 0 then
+  if type(root) ~= "string" or root == "" then
     return nil
   end
   local here = vim.fs.root(vim.fn.getcwd(), ".git")
@@ -57,10 +59,10 @@ end
 --- repository above the cwd -- the cases `symbolic-ref --short` reports
 --- nothing for as well. A linked worktree or submodule has a `.git` *file*
 --- naming the real git directory.
----@param dir string|nil  the cwd when nil
+---@param dir string|nil  the top directory of the repository; nil: the one the cwd is in
 ---@return string|nil
 local function head_branch(dir)
-  local top = vim.fs.root(dir or vim.fn.getcwd(), ".git")
+  local top = dir or vim.fs.root(vim.fn.getcwd(), ".git")
   if not top then
     return nil
   end

@@ -663,6 +663,52 @@ describe("ui.statusline.modules.git_clickable", function()
     end
   end)
 
+  it("does not take the repository around a worktree whose folder is gone", function()
+    local outer = vim.fs.normalize(vim.fn.tempname())
+    vim.fn.mkdir(outer .. "/.git", "p")
+    vim.fn.writefile({ "ref: refs/heads/main" }, outer .. "/.git/HEAD")
+    local gone = outer .. "/worktrees/gone"
+    vim.b.gitsigns_status_dict = { head = "topic/gone", root = gone }
+
+    local contextmenu = require("ui.contextmenu")
+    local original_open, original_notify = contextmenu.open, vim.notify
+    local items, argv
+    ---@diagnostic disable-next-line: duplicate-set-field
+    contextmenu.open = function(list)
+      items = list
+    end
+    vim.notify = function() end
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.system = function(cmd, _, cb)
+      argv = " " .. table.concat(cmd, " ") .. " "
+      vim.schedule(function()
+        cb({ code = 128, signal = 0, stdout = "", stderr = "fatal: cannot change to it" })
+      end)
+      return {
+        kill = function() end,
+        is_closing = function()
+          return true
+        end,
+      }
+    end
+
+    clickable._dispatch(click_id, "r")
+    clickable._dispatch(click_id, "l")
+    wait_for(function()
+      return argv ~= nil
+    end)
+
+    contextmenu.open, vim.notify = original_open, original_notify
+    vim.fn.delete(outer, "rf")
+
+    local offered = vim.tbl_map(function(item)
+      return item.name
+    end, items or {})
+    assert.is_true(vim.tbl_contains(offered, "Switch branch"))
+    assert.is_false(vim.tbl_contains(offered, "Copy branch name"))
+    assert.is_truthy(argv:find(" -C " .. gone .. " ", 1, true), argv)
+  end)
+
   it("does not claim to have copied the branch name without a clipboard provider", function()
     local top = vim.fn.tempname()
     vim.fn.mkdir(top .. "/.git", "p")
