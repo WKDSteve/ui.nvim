@@ -52,15 +52,17 @@ end
 --- `cmd.exe /c start "" <url>`, where `&`, `|`, `^` and `%` are cmd syntax: an
 --- address with a query string would be cut at the first `&`, and one that comes
 --- from a placeholder could run a command. `rundll32 url.dll,FileProtocolHandler`
---- is started without a shell and takes the address as one argument.
----@param is_windows boolean|nil  # default: the platform we run on
+--- is started without a shell and takes the address as one argument. The same on
+--- WSL, where the default would be `wslview`: it puts the address into the text
+--- of a PowerShell command.
+---@param is_windows boolean|nil  # default: the platform we run on (WSL counts)
 ---@return { cmd: string[] }|nil
 function M.opener(is_windows)
   if is_windows == nil then
-    is_windows = vim.fn.has("win32") == 1
+    is_windows = vim.fn.has("win32") == 1 or vim.fn.has("wsl") == 1
   end
   if is_windows then
-    return { cmd = { "rundll32", "url.dll,FileProtocolHandler" } }
+    return { cmd = { "rundll32.exe", "url.dll,FileProtocolHandler" } }
   end
   return nil
 end
@@ -139,6 +141,13 @@ function M.apply(slot, ctx)
   local why = refuse(url, slot.fixed == true)
   if why then
     return false, why
+  end
+  if vim.fn.has("wsl") == 1 and url:match("^[Ff][Ii][Ll][Ee]:") then
+    -- a file of this system: Windows needs its own path for it
+    local ok, path = pcall(vim.uri_to_fname, url)
+    if ok and vim.uv.fs_stat(path) then
+      return require("lib.nvim.cross.open_default")(path, { literal = true })
+    end
   end
   local opener = M.opener()
   if opener then
