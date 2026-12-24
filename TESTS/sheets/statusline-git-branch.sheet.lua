@@ -3,7 +3,8 @@
 -- left click with two branches offers them as buttons and switches to the one picked (`git checkout`), a right
 -- click opens the segment's menu whose "Details" shows `git status --short --branch`. git runs for real in a
 -- throwaway repository (TESTS/sheets/fixtures/git_repo.lua); gitsigns, which gives the segment its text, is not
--- a dependency of the sheets: its two buffer variables stand in for it.
+-- a dependency of the sheets: its two buffer variables stand in for it. The real gitsigns is in
+-- statusline-git-gitsigns.sheet.lua, a slow git and a linked worktree in statusline-git-slow.sheet.lua.
 return {
   id = "statusline.git-branch",
   feature = "ui.statusline-git",
@@ -79,9 +80,5 @@ return {
       timeout = 15000,
       note = "git status names the branch",
     },
-  },
-  manual = {
-    "In a big repository (the nvim config): the left click does not freeze the editor, the picker comes after git, the switch says Switched to branch only after the checkout",
-    "With gitsigns.nvim in the real config: the segment shows the branch by itself, a click switches",
   },
 }
