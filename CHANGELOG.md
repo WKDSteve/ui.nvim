@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline menu, "Add module": a summary with double-width characters (the traffic light) is cut to the same 42 columns as the others; it stood out by three.
 - `:checkhealth ui` no longer loads the optional plugins it reports on (sessions.nvim, sandbox.nvim, NvChad and the others): it only looks whether their module can be found.
 - The state files of `ui.context` and `ui.statusline` (what `:UI sticky` and `:UI variant` keep) are replaced as a whole: a full disk or a crash while saving no longer leaves an empty file.
 - Statusline breadcrumbs: with `laststatus` below 3 the symbol chain of an inactive window is the one around its own cursor; before, every window showed that of the current one next to its own file name.
