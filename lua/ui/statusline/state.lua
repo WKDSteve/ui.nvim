@@ -32,7 +32,10 @@ local OWN_KEYS = { order = true }
 ---Where the saved order lives unless a caller passes a different path.
 ---@return string
 function M.default_path()
-  return vim.fs.normalize(vim.fn.stdpath("state") .. "/ui.nvim/statusline_order.json")
+  return vim.fs.normalize(
+    vim.fn.stdpath("state") .. "/ui.nvim/statusline_order.json",
+    { expand_env = false }
+  )
 end
 
 ---@internal

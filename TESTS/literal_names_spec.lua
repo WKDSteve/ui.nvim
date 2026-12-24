@@ -81,4 +81,16 @@ describe("a folder called $NAME", function()
       assert.equals(vim.fs.normalize("~/s.json"), state.resolve("~/s.json"))
     end)
   end)
+
+  it("as the state folder of Neovim keeps the default state files", function()
+    local stdpath = vim.fn.stdpath
+    vim.fn.stdpath = function()
+      return literal
+    end
+    local sticky = require("ui.context.state").default_path()
+    local order = require("ui.statusline.state").default_path()
+    vim.fn.stdpath = stdpath
+    assert.equals(literal .. "/ui.nvim/sticky.json", sticky)
+    assert.equals(literal .. "/ui.nvim/statusline_order.json", order)
+  end)
 end)
