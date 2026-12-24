@@ -20,5 +20,6 @@ return function()
   if type(statusline) ~= "table" then
     return ""
   end
-  return statusline.component() or ""
+  -- Plain text with the name of the session in it: a `%` there is no statusline item.
+  return require("ui.statusline.utils.primitives").stl_escape(statusline.component() or "")
 end

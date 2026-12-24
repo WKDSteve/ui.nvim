@@ -246,10 +246,12 @@ return function(opts)
   -- picked per mode by cwd_mode itself — no local St_* group to keep in sync.
   -- Falls back to "Comment" only if a custom cwd_mode.indicator.hl table omits
   -- an entry for the active mode.
+  -- With `show_path` the badge holds the path of the folder: a `%` there is no statusline item.
+  local text = require("ui.statusline.utils.primitives").stl_escape(badge.text)
   local hl = badge.hl or "Comment"
 
   if not badge_style then
-    return " %#" .. hl .. "#" .. badge.text .. " " .. history_str
+    return " %#" .. hl .. "#" .. text .. " " .. history_str
   end
 
   local color_key = (opts.colors and opts.colors[badge.mode])
@@ -264,7 +266,7 @@ return function(opts)
   return "%#"
     .. group
     .. "# "
-    .. badge.text
+    .. text
     .. " "
     .. "%#"
     .. group

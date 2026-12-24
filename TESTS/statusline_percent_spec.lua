@@ -30,3 +30,54 @@ describe("statusline module plugin_progress", function()
     assert.is_truthy(drawn(segment):find("50% done", 1, true))
   end)
 end)
+
+describe("statusline modules that show another plugin's text", function()
+  local names = { "main", "50% done", "a%{1+1}b", "%f%m" }
+
+  after_each(function()
+    for _, mod in ipairs({ "sessions.statusline", "sandbox.statusline", "filetree" }) do
+      package.loaded[mod] = nil
+    end
+  end)
+
+  it("session_status shows the name of a session as it is", function()
+    for _, name in ipairs(names) do
+      package.loaded["sessions.statusline"] = {
+        component = function()
+          return name .. " *"
+        end,
+      }
+      assert.equals(name .. " *", drawn(require("ui.statusline.modules.session_status")()))
+    end
+  end)
+
+  it("sandbox_ambient shows the name of an engine as it is", function()
+    for _, name in ipairs(names) do
+      package.loaded["sandbox.statusline"] = {
+        status = function()
+          return name .. " (2/5)"
+        end,
+      }
+      assert.equals(name .. " (2/5)", drawn(require("ui.statusline.modules.sandbox_ambient")()))
+    end
+  end)
+
+  it("filetree_cwd_mode shows the folder in the badge as it is, in both styles", function()
+    for _, name in ipairs(names) do
+      package.loaded["filetree"] = {
+        feature = function()
+          return {
+            badge = function()
+              return { text = "LOCK  " .. name, mode = "lock", hl = "Comment" }
+            end,
+          }
+        end,
+      }
+      local render = require("ui.statusline.modules.filetree_cwd_mode")
+      for _, badge_style in ipairs({ true, false }) do
+        local shown = drawn(render({ badge_style = badge_style }))
+        assert.is_truthy(shown:find("LOCK  " .. name .. " ", 1, true), shown)
+      end
+    end
+  end)
+end)
