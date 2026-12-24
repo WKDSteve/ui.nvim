@@ -124,7 +124,7 @@ local function on_drag()
   arm_timer(drag)
 
   local ok, pos = pcall(vim.fn.getmousepos)
-  if not ok or type(pos) ~= "table" or pos.screenrow ~= 1 then
+  if not ok or type(pos) ~= "table" or pos.screenrow ~= 1 or not layout.shown() then
     return
   end
 

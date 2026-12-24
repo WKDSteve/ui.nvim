@@ -24,6 +24,14 @@ local M = {}
 ---@type Ui.Tabline.Layout|nil
 local last = nil
 
+--- Whether a tab bar is on the screen: with `'showtabline'` 1, Neovim's default, only from the
+--- second tab page on. Without one, screen row 1 is the first line of a window.
+---@return boolean
+function M.shown()
+  local when = vim.o.showtabline
+  return when == 2 or (when == 1 and #api.nvim_list_tabpages() > 1)
+end
+
 --- Remember what `ui.tabline.modules.buffers` just rendered.
 ---@param prefix string
 ---@param bufs integer[]
