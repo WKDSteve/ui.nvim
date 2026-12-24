@@ -245,7 +245,9 @@ function M.path_relative(mode, path, home_tilde_override)
   -- key must include it (PERF-46), or a cached "repo"/"home" result for this
   -- path silently keeps serving the tilde-state from whichever call happened
   -- to run first.
-  local cache_key = mode .. ":" .. tostring(home_tilde_override) .. ":" .. abs
+  -- The "cwd" result belongs to the working directory it was worked out in.
+  local base = mode == "cwd" and fn.getcwd() or ""
+  local cache_key = table.concat({ mode, tostring(home_tilde_override), base, abs }, "\0")
   local cached = path_cache:get(cache_key)
   if cached then
     return cached
