@@ -309,6 +309,52 @@ describe("ui.slots.store", function()
       assert.equals(1, data.slots[1].keep)
     end)
 
+    it("leaves out a number too large to be exact, names it and saves the rest", function()
+      store.add({
+        kind = "file",
+        path = "a",
+        weight = 2 ^ 60,
+        exact = 2 ^ 53,
+        float = 2 ^ 70,
+        extra = { id = -(2 ^ 54), [2 ^ 60] = "x", keep = 1 },
+      })
+      store.add({ kind = "file", path = "b" })
+      assert.is_true(store.flush())
+      drain()
+      local data = vim.json.decode(slurp(store.path()))
+      assert.equals(2, #data.slots)
+      assert.is_nil(data.slots[1].weight)
+      -- Kept. (Not compared digit by digit: an older lib.nvim writes 14 digits.)
+      assert.is_truthy(data.slots[1].exact)
+      assert.is_truthy(data.slots[1].float)
+      assert.same({ keep = 1 }, data.slots[1].extra)
+      local said = vim.tbl_filter(function(m)
+        return m:find("not saved: slot 1", 1, true) ~= nil and m:find("and 2 more", 1, true) ~= nil
+      end, messages)
+      assert.equals(1, #said)
+    end)
+
+    it("leaves such a number out of a file it reads, and copies the file first", function()
+      local path = store.path()
+      vim.fn.mkdir(vim.fs.dirname(path), "p")
+      vim.fn.writefile({
+        '{"format":"ui.slots","version":1,"slots":[{"n":1,"kind":"file","path":"a","id":1152921504606846976}]}',
+      }, path)
+      store.reload()
+      drain()
+      assert.equals("a", store.get(1).path)
+      assert.is_nil(store.get(1).id)
+      local said = vim.tbl_filter(function(m)
+        return m:find("slot 1 id", 1, true) ~= nil
+      end, messages)
+      assert.equals(1, #said)
+      store.add({ kind = "file", path = "b" })
+      assert.is_true(store.flush())
+      local copies = dropped_copies(vim.fs.dirname(path))
+      assert.equals(1, #copies)
+      assert.is_truthy(slurp(copies[1]):find("1152921504606846976", 1, true))
+    end)
+
     it("keeps the slots dirty and says so when the write fails", function()
       -- A file where the directory should be: mkdir -p cannot succeed.
       local blocker = dir .. "/blocker"
