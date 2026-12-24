@@ -269,6 +269,25 @@ describe("ui.slots", function()
       assert.is_false(said("already in slot"))
     end)
 
+    it("keeps the name of a file that looks like a variable", function()
+      vim.env.UI_SLOTS_SPEC = "other"
+      local path = make_file("$UI_SLOTS_SPEC.md")
+      vim.cmd.edit(vim.fn.fnameescape(path))
+      assert.equals(1, slots.add())
+      assert.equals(path, slots.get(1).path)
+      assert.equals(path, (require("ui.slots.resolve").resolve("{file}")))
+      vim.cmd("enew")
+      assert.is_true((slots.apply(1)))
+      assert.equals(path, current_name())
+      assert.equals(1, slots.add())
+      assert.equals(1, #slots.list())
+      -- a variable that is meant as one still works
+      vim.env.UI_SLOTS_SPEC = dir
+      local text = require("ui.slots.kinds.file").resolve_path({ path = "$UI_SLOTS_SPEC/x.md" })
+      vim.env.UI_SLOTS_SPEC = nil
+      assert.equals(vim.fs.normalize(dir) .. "/x.md", text)
+    end)
+
     it("refuses a buffer without a file", function()
       vim.cmd("enew")
       local n, err = slots.add()

@@ -214,7 +214,7 @@ function M.add(slot, n)
       say("this buffer has no file")
       return nil, "no file"
     end
-    local path = vim.fs.normalize(name)
+    local path = vim.fs.normalize(name, { expand_env = false })
     -- Braces in a file name are written doubled: `{{` is a literal `{`.
     slot = { kind = "file", path = (path:gsub("{", "{{"):gsub("}", "}}")) }
     -- Already there? Say which slot instead of adding a twin.
@@ -229,7 +229,7 @@ function M.add(slot, n)
         and not resolve.has_placeholder(existing.path)
       then
         local text = resolve.resolve(existing.path, {})
-        if text ~= "" and normkey(vim.fs.normalize(text)) == key then
+        if text ~= "" and normkey(util.normalize(text)) == key then
           say(("already in slot %d"):format(existing.n), vim.log.levels.INFO)
           return existing.n
         end
@@ -371,7 +371,7 @@ function M.edit(n, opts)
   local path = nil
   local name = vim.api.nvim_buf_get_name(0)
   if not num and name ~= "" and vim.bo.buftype == "" then
-    path = vim.fs.normalize(name)
+    path = vim.fs.normalize(name, { expand_env = false })
   end
   require("ui.slots.view.editor").open({
     n = num,
