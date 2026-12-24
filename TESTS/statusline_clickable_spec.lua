@@ -185,25 +185,6 @@ describe("ui.statusline.modules.diagnostics_clickable", function()
     assert.is_true(out:find("@UiSlClick@", 1, true) ~= nil, out)
   end)
 
-  it("left click runs vim.diagnostic.goto_next()", function()
-    local original = vim.diagnostic.goto_next
-    local called = false
-    ---@diagnostic disable-next-line: duplicate-set-field
-    vim.diagnostic.goto_next = function()
-      called = true
-    end
-
-    local _, id = clickable.wrap(require("ui.statusline.utils.primitives").diagnostics, {
-      l = function()
-        vim.diagnostic.goto_next()
-      end,
-    })
-    clickable._dispatch(id, "l")
-
-    vim.diagnostic.goto_next = original
-    assert.is_true(called)
-  end)
-
   it(
     "right click and double click both open ui.statusline.menu for 'diagnostics_clickable'",
     function()
@@ -246,6 +227,118 @@ describe("ui.statusline.modules.diagnostics_clickable", function()
       assert.same({ "diagnostics_clickable", "diagnostics_clickable" }, opened_with)
     end
   )
+end)
+
+describe("ui.statusline.modules.diagnostics_clickable, left click", function()
+  local buf, ns, orig_deprecate, orig_jump, orig_config, warned, given
+
+  before_each(function()
+    orig_config = vim.diagnostic.config().jump
+    warned, given = {}, {}
+    orig_deprecate, orig_jump = vim.deprecate, vim.diagnostic.jump
+    -- Test doubles, restored below.
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.deprecate = function(name)
+      warned[#warned + 1] = name
+    end
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.diagnostic.jump = function(opts)
+      given[#given + 1] = vim.deepcopy(opts)
+      return orig_jump(opts)
+    end
+    buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "one", "two", "three", "four" })
+    ns = vim.api.nvim_create_namespace("diag_jump_window_spec")
+    local severity = vim.diagnostic.severity
+    vim.diagnostic.set(ns, buf, {
+      { lnum = 1, col = 0, message = "first message", severity = severity.ERROR },
+      { lnum = 2, col = 0, message = "second message", severity = severity.WARN },
+      { lnum = 3, col = 0, message = "third message", severity = severity.ERROR },
+    })
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  end)
+
+  after_each(function()
+    vim.deprecate, vim.diagnostic.jump = orig_deprecate, orig_jump
+    vim.diagnostic.config({ jump = orig_config })
+    vim.diagnostic.reset(ns, buf)
+    for _, w in ipairs(vim.api.nvim_list_wins()) do
+      if vim.api.nvim_win_is_valid(w) and vim.api.nvim_win_get_config(w).relative ~= "" then
+        vim.api.nvim_win_close(w, true)
+      end
+    end
+    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+  end)
+
+  ---The message windows on screen, as their first line that holds a message of this spec.
+  ---@return string[]
+  local function shown()
+    local out = {}
+    for _, w in ipairs(vim.api.nvim_list_wins()) do
+      if vim.api.nvim_win_get_config(w).relative ~= "" then
+        local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(w), 0, -1, false)
+        out[#out + 1] = table.concat(lines, "\n"):match("%a+ message") or "?"
+      end
+    end
+    return out
+  end
+
+  ---Run `fn` and give the scheduled window time to come.
+  ---@param fn fun()
+  ---@return string[] shown
+  ---@return integer line of the cursor
+  local function after(fn)
+    fn()
+    vim.wait(20)
+    return shown(), vim.api.nvim_win_get_cursor(0)[1]
+  end
+
+  ---A left click on the segment as the statusline draws it.
+  local function click()
+    vim.g.statusline_winid = vim.api.nvim_get_current_win()
+    local out = require("ui.statusline.modules.diagnostics_clickable")()
+    vim.g.statusline_winid = nil
+    clickable._dispatch(tonumber(out:match("^%%(%d+)@UiSlClick@")), "l", 1)
+  end
+
+  it("goes to the next diagnostic and shows its message", function()
+    local windows, line = after(click)
+    assert.same({ "first message" }, windows)
+    assert.equals(2, line)
+    windows, line = after(click)
+    assert.same({ "second message" }, windows)
+    assert.equals(3, line)
+  end)
+
+  it("past the end of the file it starts over", function()
+    vim.api.nvim_win_set_cursor(0, { 4, 0 })
+    local windows, line = after(click)
+    assert.same({ "first message" }, windows)
+    assert.equals(2, line)
+  end)
+
+  -- `goto_next()` and the option `float` of its successor: Neovim warns about the one since 0.12, the other in 0.13
+  it("uses nothing Neovim calls deprecated", function()
+    after(click)
+    assert.same({}, warned)
+    assert.equals(1, #given)
+    assert.is_nil(given[1].float)
+  end)
+
+  it("the user's own on_jump does not run next to it, one window stays", function()
+    local own = 0
+    vim.diagnostic.config({
+      jump = {
+        on_jump = function()
+          own = own + 1
+        end,
+      },
+    })
+    local windows = after(click)
+    assert.same({ "first message" }, windows)
+    assert.equals(0, own)
+  end)
 end)
 
 describe("ui.statusline.modules.git_clickable", function()

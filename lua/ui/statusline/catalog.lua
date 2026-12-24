@@ -297,7 +297,7 @@ return {
   -- modules" section for the click protocol these build on.
   {
     key = "diagnostics_clickable",
-    summary = "diagnostics, plus a left click jumps to the next one (vim.diagnostic.goto_next()).",
+    summary = "diagnostics, plus a left click jumps to the next one (vim.diagnostic.jump()).",
     builtin = false,
     source = "ui.statusline.modules.diagnostics_clickable",
     used_by = {},
