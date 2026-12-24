@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.menu`: a contributor whose `applies` raises, or whose `submenu()` returns no table, is left out; the right-click menu did not open at all.
 - Diagnostic virtual text keeps the severity colour of the colorscheme: `ui.config.setup()` removed the foreground together with the background, so errors and warnings were drawn like plain text.
 - `ui.windowpicker`: `chars` may hold letters outside ASCII (`"asdfjklöä"`); such a letter was shown as broken bytes and could not be picked.
 - `:UI notify history`: the further lines of a message stand under its first one when the title has umlauts.
