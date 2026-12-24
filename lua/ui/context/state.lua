@@ -37,16 +37,18 @@ local OWN_KEYS = { max_level = true, lines = true }
 ---Where the values live unless `state_file` says otherwise.
 ---@return string
 function M.default_path()
-  return vim.fs.normalize(vim.fn.stdpath("state") .. "/ui.nvim/sticky.json")
+  return vim.fs.normalize(vim.fn.stdpath("state") .. "/ui.nvim/sticky.json", { expand_env = false })
 end
 
 ---A configured path as an absolute one: `~` and `$VAR` are expanded, and a
 ---relative path is anchored at the current directory, so a later `:cd` does not
----move the file (nor does a `~` end up as a directory of that name).
+---move the file (nor does a `~` end up as a directory of that name). Expanded once: a `$NAME` in the current
+---directory, or in what a variable held, is part of a name.
 ---@param path string
 ---@return string
 function M.resolve(path)
-  return vim.fs.normalize(vim.fn.fnamemodify(vim.fs.normalize(path), ":p"))
+  local absolute = vim.fn.fnamemodify(vim.fs.normalize(path), ":p")
+  return vim.fs.normalize(absolute, { expand_env = false })
 end
 
 ---@internal
