@@ -144,7 +144,7 @@ function M.apply(slot, ctx)
   end
   if vim.fn.has("wsl") == 1 and url:match("^[Ff][Ii][Ll][Ee]:") then
     -- a file of this system: Windows needs its own path for it
-    local ok, path = pcall(vim.uri_to_fname, url)
+    local ok, path = pcall(require("lib.nvim.uri").to_fname, url)
     if ok and vim.uv.fs_stat(path) then
       return require("lib.nvim.cross.open_default")(path, { literal = true })
     end

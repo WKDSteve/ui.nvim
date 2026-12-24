@@ -649,7 +649,7 @@ describe("ui.slots.kinds", function()
           assert.is_true((registry.apply({ kind = "url", url = url, fixed = true })))
           assert.same({ url, { "rundll32.exe", "url.dll,FileProtocolHandler" } }, given[#given])
         end
-        local slot = { kind = "url", url = vim.uri_from_fname(file), fixed = true }
+        local slot = { kind = "url", url = require("lib.nvim.uri").from_fname(file), fixed = true }
         assert.is_true((registry.apply(slot)))
         assert.equals(2, #given)
         assert.equals(1, #paths)
