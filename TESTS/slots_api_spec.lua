@@ -272,7 +272,8 @@ describe("ui.slots", function()
     it("keeps the name of a file that looks like a variable", function()
       vim.env.UI_SLOTS_SPEC = "other"
       local path = make_file("$UI_SLOTS_SPEC.md")
-      vim.cmd.edit(vim.fn.fnameescape(path))
+      -- Not `:edit`: on Windows it puts a variable in, and nothing escapes the `$` there.
+      vim.api.nvim_set_current_buf(vim.fn.bufadd(path))
       assert.equals(1, slots.add())
       assert.equals(path, slots.get(1).path)
       assert.equals(path, (require("ui.slots.resolve").resolve("{file}")))

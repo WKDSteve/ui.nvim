@@ -37,7 +37,8 @@ describe("ui.slots default path of the editor", function()
     vim.fn.mkdir(dir, "p")
     local path = vim.fs.normalize(vim.uv.fs_realpath(dir)) .. "/" .. name
     vim.fn.writefile({ "x" }, path)
-    vim.cmd("edit " .. vim.fn.fnameescape(path))
+    -- Not `:edit`: on Windows it puts a variable in, and nothing escapes the `$` there.
+    vim.api.nvim_set_current_buf(vim.fn.bufadd(path))
     return path
   end
 
