@@ -17,32 +17,58 @@ end
 
 local NO_FLOAT = "#_G.floats() == 0"
 
--- <leader>bq: every listed buffer of the tab flashes, then all of them close.
+-- <leader>bq: every listed buffer of the tab flashes, then all of them close. The flash is on the screen for a few
+-- hundredths of a second, so the cells are read at the last moment before the close, inside the call that closes.
 add({
   lua = [[
-  local utils = require("ui.tabline.utils")
-  local flash = utils.flash
-  _G.flashed = {}
-  utils.flash = function(b) _G.flashed[#_G.flashed + 1] = b; return flash(b) end
-  vim.cmd.edit(vim.fn.fnameescape(_G.fixture .. "/a.txt"))
-  _G.a = vim.api.nvim_get_current_buf()
-  vim.cmd.edit(vim.fn.fnameescape(_G.fixture .. "/b.txt"))
-  _G.b = vim.api.nvim_get_current_buf()]],
-  note = "two clean buffers in the tab, the flash recorded",
+  local state = require("ui.bindings.keymaps.tabufline.state")
+  _G.bufs = {}
+  for _, name in ipairs({ "a.txt", "b.txt", "c.txt" }) do
+    vim.cmd.edit(vim.fn.fnameescape(_G.fixture .. "/" .. name))
+    _G.bufs[#_G.bufs + 1] = vim.api.nvim_get_current_buf()
+  end
+  -- The colours of the first letter of each name in the tabline.
+  _G.chips = function()
+    local line, out = _G.drawn(1, 1, vim.o.columns), {}
+    for _, name in ipairs({ "a.txt", "b.txt", "c.txt" }) do
+      local at = line:find(name, 1, true)
+      local c = at and _G.cell(1, vim.fn.strdisplaywidth(line:sub(1, at - 1)) + 1)
+      out[#out + 1] = c and ("%s fg=%s bg=%s"):format(c.char, c.fg, c.bg) or (name .. " is not drawn")
+    end
+    return out
+  end
+  local close = state.close_all_bufs
+  state.close_all_bufs = function(...)
+    _G.at_close = _G.chips()
+    return close(...)
+  end]],
+  note = "three clean buffers in the tab; the drawn chips are read when the close begins",
 })
 add({
-  wait = "vim.tbl_contains(vim.t.bufs or {}, _G.a) and vim.tbl_contains(vim.t.bufs or {}, _G.b)",
-  note = "both are in the tab's list",
+  wait = [[#vim.tbl_filter(function(b) return vim.tbl_contains(vim.t.bufs or {}, b) end, _G.bufs) == 3
+    and _G.drawn(1, 1, vim.o.columns):find("a.txt.*b.txt.*c.txt") ~= nil]],
+  note = "the three chips are drawn",
 })
+add({ lua = [[_G.at_rest = _G.chips()]] })
 add({ keys = " bq", note = "<leader>bq: close every listed buffer of the tab" })
 add({
-  expect = "vim.tbl_contains(_G.flashed, _G.a) and vim.tbl_contains(_G.flashed, _G.b)",
-  note = "both flashed first",
+  wait = [[_G.at_close ~= nil and #vim.tbl_filter(function(b)
+    return vim.api.nvim_buf_is_valid(b) and vim.bo[b].buflisted
+  end, _G.bufs) == 0]],
+  note = "all three are closed",
 })
 add({
-  wait = [[not (vim.api.nvim_buf_is_valid(_G.a) and vim.bo[_G.a].buflisted)
-    and not (vim.api.nvim_buf_is_valid(_G.b) and vim.bo[_G.b].buflisted)]],
-  note = "then both are closed",
+  expect = [[(function()
+    local flash = vim.api.nvim_get_hl(0, { name = "UiTbBufFlash", link = false })
+    for i, letter in ipairs({ "a", "b", "c" }) do
+      local want = ("%s fg=%s bg=%s"):format(letter, flash.fg, flash.bg)
+      if _G.at_close[i] ~= want or _G.at_rest[i] == want or _G.at_rest[i]:sub(1, 1) ~= letter then
+        error(vim.inspect({ want = want, at_rest = _G.at_rest, at_close = _G.at_close }), 0)
+      end
+    end
+    return true
+  end)()]],
+  note = "until then each chip was drawn in the flash colours, which it did not have before",
 })
 
 -- :UI picker: the theme under the cursor applies live, <Esc> restores, <CR> keeps.
@@ -56,26 +82,94 @@ add({
   note = "the cursor is on the active one",
 })
 add({ keys = "k", note = "one up" })
-add({ wait = [[vim.g.colors_name == "tokyonight"]], note = "the one under the cursor is previewed" })
+add({
+  wait = [[vim.g.colors_name == "tokyonight-day" and vim.o.background == "light"]],
+  note = "the one under the cursor is previewed, a light one",
+})
+add({
+  hl = { row = 25, col = 118, bg = "#e1e2e7" },
+  note = "the editor behind the list is drawn in it",
+})
+add({ keys = "k", note = "one more up" })
+add({
+  wait = [[vim.g.colors_name == "tokyonight" and vim.o.background == "dark"]],
+  note = "the next one, in the dark half the user has set",
+})
+add({ hl = { row = 25, col = 118, bg = "#1a1b26" } })
+add({ keys = "j", note = "one down" })
+add({ wait = [[vim.g.colors_name == "tokyonight-day" and vim.o.background == "light"]] })
+add({ hl = { row = 25, col = 118, bg = "#e1e2e7" }, note = "j previews as well" })
 add({ keys = "<Esc>", note = "cancel" })
 add({
   wait = [[vim.g.colors_name == "tokyonight-storm" and ]] .. NO_FLOAT,
   note = "the float is gone, the theme from before is back",
 })
+add({ expect = [[vim.o.background == "dark"]], note = "with the background from before" })
+add({ hl = { row = 25, col = 118, bg = "#24283b" }, note = "and on the screen" })
 add({ keys = ":UI picker<CR>" })
 add({ wait = [[_G.float_text() ~= ""]] })
-add({ keys = "k<CR>", note = "one up and confirm" })
+add({ keys = "kk<CR>", note = "two up and confirm" })
 add({
   wait = [[vim.g.colors_name == "tokyonight" and ]] .. NO_FLOAT,
   note = "the confirmed theme stays",
 })
+add({ hl = { row = 25, col = 118, bg = "#1a1b26" } })
 
--- :UI keys: the mappings under a prefix, the default prefix <leader>.
+-- :UI keys: the mappings under a prefix, the default prefix <leader>. The rows are read from the screen and
+-- compared with what is mapped: every description whole, every key ending at the right edge.
+add({
+  lua = [[
+  local function mapped(prefix)
+    local out = {}
+    for _, m in ipairs(vim.api.nvim_get_keymap("n")) do
+      local lhs = m.lhs:gsub(" ", "<Space>")
+      if lhs:sub(1, #prefix) == prefix and #lhs > #prefix then
+        out[#out + 1] = { key = lhs:sub(#prefix + 1), desc = m.desc }
+      end
+    end
+    return out
+  end
+  _G.leaves = function(prefix)
+    local want = {}
+    for _, m in ipairs(mapped(prefix)) do want[m.key] = m.desc end
+    return want
+  end
+  _G.groups = function(prefix)
+    local want = {}
+    for _, m in ipairs(mapped(prefix)) do
+      local key = m.key:sub(1, 1) .. " ▸"
+      want[key] = (want[key] or 0) + 1
+    end
+    for key, n in pairs(want) do want[key] = n .. " mappings  →" end
+    return want
+  end
+  _G.menu_is = function(want)
+    vim.cmd.redraw()
+    local pos, width = vim.fn.win_screenpos(0), vim.api.nvim_win_get_width(0)
+    local b = vim.api.nvim_win_get_config(0).border and 1 or 0
+    local rows, seen = {}, {}
+    for i = 1, vim.api.nvim_win_get_height(0) do
+      rows[i] = _G.drawn(pos[1] + b + i - 1, pos[2] + b, width)
+    end
+    for _, row in ipairs(rows) do
+      for key, label in pairs(want) do
+        if row:sub(1, #label + 4) == " " .. label .. "   " and vim.endswith(row, "   " .. key .. " ") then
+          seen[key] = true
+        end
+      end
+    end
+    if vim.tbl_count(seen) ~= #rows or vim.tbl_count(want) ~= #rows or #rows < 3 then
+      error(vim.inspect({ want = want, drawn = rows }), 0)
+    end
+    return true
+  end]],
+  note = "what is mapped under a prefix, and the rows the menu draws",
+})
 add({ keys = ":UI keys<CR>", note = ":UI keys: the mappings under <leader>" })
 add({ wait = [[_G.float_text() ~= ""]], note = "a menu opens" })
 add({
-  expect = [[_G.float_text():find("b ▸", 1, true) ~= nil and _G.float_text():find("u ▸", 1, true) ~= nil]],
-  note = "it has the <leader>b and <leader>u groups of the default keys",
+  expect = [[_G.float_text():find("b ▸", 1, true) ~= nil and _G.menu_is(_G.groups("<Space>"))]],
+  note = "one row for every group: how many mappings, the marker, the key in its column",
 })
 add({ keys = "<Esc>" })
 add({ wait = NO_FLOAT, note = "<Esc> closes it" })
@@ -86,8 +180,8 @@ add({
 add({ wait = [[_G.float_text() ~= ""]] })
 add({
   expect = [[_G.float_text():find("close every listed buffer", 1, true) ~= nil
-    and _G.float_text():find("pin/unpin", 1, true) ~= nil]],
-  note = "it lists the buffer keys by their description",
+    and _G.menu_is(_G.leaves("<Space>b"))]],
+  note = "one row for every key: its whole description, the key in its column",
 })
 add({ keys = "<Esc>" })
 add({ wait = NO_FLOAT })
@@ -109,6 +203,21 @@ add({
 })
 add({ keys = "q" })
 add({ wait = [[require("ui.colorpicker").current() == nil and ]] .. NO_FLOAT, note = "q closes it" })
+add({ lua = [[vim.cmd.enew()]], note = "an empty buffer" })
+add({
+  input = ":UI color #3366cc<CR><CR>",
+  note = ":UI color #3366cc and <CR> at once: the colour is taken as it is",
+})
+add({
+  wait = [[require("ui.colorpicker").current() == nil and ]]
+    .. NO_FLOAT
+    .. [[ and vim.api.nvim_get_current_line() ~= ""]],
+})
+add({
+  expect = [[vim.api.nvim_get_current_line() == "#3366cc" and vim.fn.getreg('"') == "#3366cc"]],
+  note = "exactly that colour is in the buffer, not the nearest cell of the grid",
+})
+add({ lua = [[vim.cmd("bwipeout!")]] })
 add({ keys = ":UI color<CR>", note = ":UI color: without a colour" })
 add({ wait = [[require("ui.colorpicker").current() ~= nil]], note = "it opens on its default" })
 add({ keys = "q" })
@@ -117,6 +226,24 @@ add({ keys = ":UI color nope<CR>", note = "not a colour" })
 add({
   expect = [[require("ui.colorpicker").current() == nil and _G.said("not a colour: nope", true)]],
   note = "is refused with a message",
+})
+
+-- Two windows on a long file, scrolled, with options of their own: what screenkey and zen must leave as it is.
+add({
+  lua = [[
+  local lines = {}
+  for i = 1, 200 do lines[i] = "line " .. i end
+  vim.fn.writefile(lines, _G.fixture .. "/long.txt")
+  vim.cmd.edit(vim.fn.fnameescape(_G.fixture .. "/long.txt"))
+  vim.cmd("setlocal number signcolumn=yes foldcolumn=2 colorcolumn=80 list")
+  vim.cmd("normal! 150Gzt")
+  vim.cmd("vsplit | vertical resize 40 | setlocal nonumber relativenumber cursorline winbar=WB")
+  vim.api.nvim_win_set_cursor(0, { 120, 3 })
+  vim.cmd("normal! zt")
+  vim.o.ruler, vim.o.showcmd = true, true
+  vim.cmd.redraw()
+  _G.before = _G.snapshot()]],
+  note = "two windows on a scrolled file, each with options of its own",
 })
 
 -- :UI screenkey: the keystroke HUD.
@@ -141,6 +268,12 @@ add({
     and _G.said("Screenkey disabled", true)]],
   note = "it is off and the HUD is gone",
 })
+add({ keys = "kj", note = "the cursor back where it was" })
+add({ lua = [[vim.fn.winrestview(_G.before[_G.before.win .. " view"])]] })
+add({
+  expect = [[_G.same_as(_G.before)]],
+  note = "windows, views, buffers and every option are as before",
+})
 
 -- :UI zen: the distraction-free box.
 add({ lua = [[_G.laststatus = vim.o.laststatus]] })
@@ -155,6 +288,15 @@ add({
   expect = [[not require("ui.zen").is_open() and vim.o.laststatus == _G.laststatus and _G.said("Zen off", true)]],
   note = "the box is gone, the statusline is back",
 })
+add({
+  expect = [[_G.same_as(_G.before)]],
+  note = "windows, views, buffers and every option are as before",
+})
+add({ keys = ":UI zen<CR>", note = "zen once more" })
+add({ keys = ":q<CR>", note = "left with :q instead of the command" })
+add({ wait = [[not require("ui.zen").is_open() and ]] .. NO_FLOAT })
+add({ expect = [[_G.same_as(_G.before)]], note = "again nothing is left" })
+add({ lua = [[vim.cmd("only")]] })
 
 -- :UI notify: toasts with a history.
 add({ keys = ":UI notify<CR>", note = ":UI notify: toasts on" })
@@ -167,10 +309,15 @@ add({
     and require("ui.notify").history()[1].msg:find("Notify toasts enabled", 1, true) ~= nil]],
   note = "its own message is the first one of the history",
 })
+add({
+  lua = [[vim.notify("a plugin says hello", vim.log.levels.WARN, { title = "someone" })]],
+  note = "a message of somebody else",
+})
+add({ wait = [[_G.on_screen("a plugin says hello")]], note = "its toast is on the screen" })
 add({ keys = ":UI notify history<CR>", note = ":UI notify history" })
 add({
-  wait = [[_G.float_text():find("Notify toasts enabled", 1, true) ~= nil]],
-  note = "the history opens",
+  wait = [[_G.float_text():find("someone: a plugin says hello.*Notify toasts enabled") ~= nil]],
+  note = "the history opens with both, the newest first",
 })
 add({ keys = "q" })
 add({ wait = NO_FLOAT, note = "q closes it" })
@@ -193,22 +340,59 @@ add({
   note = "three windows",
 })
 add({
-  input = ":UI winpick<CR>",
-  note = ":UI winpick: the letters are shown, the pick waits for a key (queued keys reach its getchar)",
+  lua = [=[
+  -- window -> the letter over it, read from the screen
+  _G.letters = function()
+    local out = {}
+    for _, f in ipairs(_G.floats(true)) do
+      local pos, w = vim.fn.win_screenpos(f), vim.api.nvim_win_get_config(f).win
+      local letter = w and vim.trim(_G.drawn(pos[1], pos[2], vim.api.nvim_win_get_width(f)))
+      local at = w and vim.fn.win_screenpos(w)
+      if w and #letter == 1 and pos[1] >= at[1] and pos[1] < at[1] + vim.api.nvim_win_get_height(w)
+        and pos[2] >= at[2] and pos[2] < at[2] + vim.api.nvim_win_get_width(w) then
+        out[w] = letter
+      end
+    end
+    return out
+  end
+  _G.others = vim.tbl_filter(function(w) return w ~= _G.origin end, vim.api.nvim_tabpage_list_wins(0))
+  _G.asked = function()
+    local l = _G.letters()
+    return #_G.others == 2 and l[_G.others[1]] ~= nil and l[_G.others[2]] ~= nil
+      and l[_G.others[1]] ~= l[_G.others[2]] and vim.tbl_count(l) == 2
+  end
+  _G.before = _G.snapshot()]=],
 })
-add({ input = "j", note = "the second letter" })
-add({
-  wait = [[require("ui.windowpicker").last_call().prompted and require("ui.windowpicker").last_call().picked ~= nil]],
-  note = "it asked and a window was picked",
-})
-add({
-  expect = [[vim.api.nvim_get_current_win() == require("ui.windowpicker").last_call().picked
-    and vim.api.nvim_get_current_win() ~= _G.origin and #_G.floats(true) == 0]],
-  note = "the focus is in the picked window, the hints are gone",
-})
+for i = 1, 2 do
+  add({
+    input = ":UI winpick<CR>",
+    note = ":UI winpick: the letters are shown, the pick waits for a key (queued keys reach its getchar)",
+  })
+  add({
+    wait = "_G.asked()",
+    note = "a letter over each of the two other windows, not the same one",
+  })
+  add({
+    lua = ([[vim.api.nvim_input(_G.letters()[_G.others[%d] ]:lower())]]):format(i),
+    note = "the letter of one of them",
+  })
+  add({
+    wait = ([[#_G.floats(true) == 0 and vim.api.nvim_get_current_win() == _G.others[%d] ]]):format(
+      i
+    ),
+    note = "the focus is in that window, the letters are gone",
+  })
+  add({ lua = [[vim.api.nvim_set_current_win(_G.origin)]] })
+end
+add({ input = ":UI winpick<CR>" })
+add({ wait = "_G.asked()" })
+add({ input = "<Esc>", note = "<Esc>: no pick" })
+add({ wait = "#_G.floats(true) == 0", note = "the letters are gone" })
+add({ expect = "_G.same_as(_G.before)", note = "nothing else changed" })
 add({ lua = [[vim.cmd("only")]] })
 
 -- :KitPreview: the live theme playground, a tab of its own.
+add({ lua = [[_G.scheme, _G.bufs = vim.g.colors_name, vim.api.nvim_list_bufs()]] })
 add({ keys = ":KitPreview<CR>", note = ":KitPreview: the playground" })
 add({
   wait = [[#vim.api.nvim_list_tabpages() == 2 and vim.bo.filetype == "lua"]],
@@ -229,13 +413,41 @@ add({
   wait = [[_G.preview_text():find("border=rounded", 1, true) ~= nil]],
   note = "the preview on the right shows the rounded border",
 })
-add({ keys = "<Tab>", note = "the next preset" })
-add({
-  wait = [[_G.preview_text():find("border=", 1, true) ~= nil and _G.preview_text():find("border=rounded", 1, true) == nil]],
-  note = "the preview follows the config",
-})
+-- Each preset with the corner its boxes are drawn with; `minimal` draws none.
+local PRESETS = {
+  { "minimal", "" },
+  { "rounded", "╭" },
+  { "solid", "┌" },
+  { "double", "╔" },
+  { "ascii", "+" },
+  { "minimal", "" },
+}
+for i = 1, #PRESETS do
+  local preset = PRESETS[i]
+  add({ keys = "<Tab>", note = "<Tab>: " .. preset[1] })
+  add({
+    expect = ([[(function()
+      vim.cmd.redraw()
+      local corners = {}
+      for _, c in ipairs({ "╭", "╔", "+", "┌" }) do
+        if _G.drawn(4, 1, vim.o.columns):find(c, 1, true) then corners[#corners + 1] = c end
+      end
+      local got = { vim.api.nvim_get_current_line(), table.concat(corners) }
+      return vim.deep_equal(got, { 'return "%s"', "%s" }) or error(vim.inspect(got), 0)
+    end)()]]):format(preset[1], preset[2]),
+    note = "the config names it, the boxes on the right are drawn with its border",
+  })
+end
 add({ keys = "q", note = "q closes the playground" })
 add({ wait = [[#vim.api.nvim_list_tabpages() == 1]], note = "its tab is gone" })
+add({
+  expect = NO_FLOAT .. [[ and #vim.api.nvim_list_wins() == 1 and vim.g.colors_name == _G.scheme
+    and #vim.tbl_filter(function(b)
+      return not vim.tbl_contains(_G.bufs, b)
+        and table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false)) ~= ""
+    end, vim.api.nvim_list_bufs()) == 0]],
+  note = "and with it the config and the preview",
+})
 
 add({ expect = [[_G.text() == ""]], note = "no message is left that no step asked for" })
 
@@ -246,11 +458,9 @@ return {
   engine = "rpc",
   sizes = { { rows = 30, cols = 120 } },
   steps = steps,
+  limits = { wait = 20000 },
   judge = {
-    "<leader>bq: the chips flash visibly before they close",
+    "<leader>bq: the flash of the chips is long enough to be noticed before they close",
     "The theme picker, the keys menu, the colour picker, the notify history and the window letters read well",
-  },
-  manual = {
-    "In the real config: :UI picker previews the installed colorschemes with their real colours while the cursor moves",
   },
 }
