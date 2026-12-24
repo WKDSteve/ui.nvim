@@ -54,6 +54,19 @@ local function norm_sep(s)
   return s
 end
 
+--- Whether `path` is `dir` or lies in it. The next character counts: `/home/ann` is a
+--- prefix of `/home/anna/x`, but that file is not in it.
+---@param dir string
+---@param path string
+---@return boolean
+local function is_under(dir, path)
+  if path:sub(1, #dir) ~= dir then
+    return false
+  end
+  local next_char = path:sub(#dir + 1, #dir + 1)
+  return next_char == "" or next_char == "/" or dir:sub(-1) == "/"
+end
+
 ---@nodiscard
 --- Make absolute path with buffer-tick caching
 ---@param path_or_buf integer|string
@@ -178,7 +191,7 @@ local function home_tilde(s, override)
   end
 
   local home = norm_sep(uv.os_homedir() or "")
-  if home ~= "" and s:sub(1, #home) == home then
+  if home ~= "" and is_under(home, s) then
     local rest = s:sub(#home + 1)
     if rest == "" then
       return "~"
@@ -206,7 +219,7 @@ local function rel_from(base, path)
     end
   end
 
-  if path:sub(1, #base) == base then
+  if is_under(base, path) then
     local rest = path:sub(#base + 1)
     if rest == "" then
       return "."
