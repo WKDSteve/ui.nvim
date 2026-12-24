@@ -324,7 +324,8 @@ end
 
 --- Register the `LspProgress` autocmd that keeps `M.state.lsp_msg` current
 --- and redraws the statusline as progress comes in (throttled to one redraw
---- per `REDRAW_MS`, the last state always drawn). Idempotent -- a second
+--- per `REDRAW_MS`, the last state always drawn), and the one that draws what
+--- `git()` reads once gitsigns has it. Idempotent -- a second
 --- call is a no-op rather than a second handler.
 ---@return nil
 M.autocmds = function()
@@ -386,6 +387,19 @@ M.autocmds = function()
   end, {
     group = group,
     desc = "ui.statusline: drop the LSP progress of a detached client",
+  })
+
+  -- gitsigns reads the repository in the background and does not redraw: without this the branch of a file just
+  -- opened, or just switched, stays off the screen until something else redraws the statusline.
+  autocmd.create("User", function(args)
+    local buf = type(args.data) == "table" and args.data.buffer or nil
+    if type(buf) ~= "number" or vim.fn.bufwinid(buf) ~= -1 then
+      vim.cmd.redrawstatus({ bang = true })
+    end
+  end, {
+    group = autocmd.group("ui_statusline_git", true),
+    pattern = "GitSignsUpdate",
+    desc = "ui.statusline: draw the branch and the counts when gitsigns has them",
   })
 end
 

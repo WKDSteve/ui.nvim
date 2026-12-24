@@ -231,6 +231,30 @@ describe("ui.statusline.render enable/render/disable", function()
     assert.is_nil(render.current())
   end)
 
+  it("draws again when gitsigns has read a buffer that is on the screen", function()
+    render.enable({ order = {}, modules = {} })
+    local shown = vim.api.nvim_get_current_buf()
+    local hidden = vim.api.nvim_create_buf(false, true)
+    local redraws = 0
+    local original = rawget(vim.cmd, "redrawstatus")
+    vim.cmd.redrawstatus = function(opts)
+      assert.is_true(opts.bang) -- the buffer may be in another window than the current one
+      redraws = redraws + 1
+    end
+    local function update(buf)
+      vim.api.nvim_exec_autocmds("User", {
+        pattern = "GitSignsUpdate",
+        modeline = false,
+        data = { buffer = buf },
+      })
+      return redraws
+    end
+    local after_hidden, after_shown = update(hidden), update(shown)
+    rawset(vim.cmd, "redrawstatus", original)
+    vim.api.nvim_buf_delete(hidden, { force = true })
+    assert.same({ 0, 1 }, { after_hidden, after_shown })
+  end)
+
   it("enable() is safe to call twice (no duplicate LspProgress handler)", function()
     assert.has_no.errors(function()
       render.enable({ order = {}, modules = {} })
