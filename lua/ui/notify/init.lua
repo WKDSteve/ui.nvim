@@ -380,7 +380,7 @@ function M.history_lines()
     local head = ("%s  %-5s  %s"):format(
       stamp,
       LEVEL_NAMES[e.level] or "?",
-      e.title and (e.title .. ": ") or ""
+      e.title and (e.title:gsub("[\r\n]+", " ") .. ": ") or ""
     )
     local first = true
     for _, l in ipairs(vim.split(e.msg, "\n", { plain = true })) do
