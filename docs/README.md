@@ -12,6 +12,7 @@ What is where, and which question each page answers.
 | [../lua/ui/slots/README.md](../lua/ui/slots/README.md) | The numbered action slots: kinds, placeholders, bar, panel, previews, options |
 | [screenkey.md](screenkey.md) | The keystroke HUD's key capture as an API for another display (`ui.screenkey.subscribe`), its scopes and what is protected |
 | [health.md](health.md) | Every line `:checkhealth ui` can print, and what to do about it |
+| [GLOSSARY.md](GLOSSARY.md) | What the words used here mean, with references |
 | [nvchad-migration.md](nvchad-migration.md) | Credits, and the step-by-step decision record of how the NvChad coupling was replaced |
 
 `:help ui` is the same reference inside the editor.
