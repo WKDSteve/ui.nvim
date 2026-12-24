@@ -21,6 +21,25 @@ M.stbufnr = function()
   return vim.api.nvim_win_get_buf(vim.g.statusline_winid or 0)
 end
 
+--- Run `fn` with the window that is drawn as the current one, for what only
+--- reads the current window (`searchcount()`, the cursor). While 'statusline' is
+--- evaluated for another window (`laststatus` below 3) the current window stays
+--- the one the user is in.
+---@generic T
+---@param fn fun(): T
+---@return T
+M.in_drawn_win = function(fn)
+  local win = vim.g.statusline_winid
+  if
+    type(win) ~= "number"
+    or win == vim.api.nvim_get_current_win()
+    or not vim.api.nvim_win_is_valid(win)
+  then
+    return fn()
+  end
+  return vim.api.nvim_win_call(win, fn)
+end
+
 ---@return boolean
 M.is_activewin = function()
   return vim.api.nvim_get_current_win() == vim.g.statusline_winid
