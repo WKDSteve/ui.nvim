@@ -35,6 +35,39 @@ cmd(
     and _G.text():find("\n  default", 1, true) and _G.said("✓ tokyonight-storm", true)]],
   "lists every colorscheme, the active one marked"
 )
+add({
+  lua = [[
+  -- A colorscheme of a plugin that is not loaded yet, in a package beside the ones on the runtimepath.
+  local pack = _G.fixture .. "/site/pack/sheet/opt/later/colors"
+  vim.fn.mkdir(pack, "p")
+  vim.fn.writefile({ "vim.g.colors_name = 'sheet-later'" }, pack .. "/sheet-later.lua")
+  vim.opt.packpath:append(_G.fixture .. "/site")
+  _G.installed = {}
+  for _, pattern in ipairs({ "colors/*.lua", "colors/*.vim" }) do
+    vim.list_extend(_G.installed, vim.fn.globpath(vim.o.runtimepath, pattern, true, true))
+    vim.list_extend(_G.installed, vim.fn.globpath(vim.o.packpath, "pack/*/*/*/" .. pattern, true, true))
+  end
+  local names = {}
+  for _, file in ipairs(_G.installed) do names[vim.fn.fnamemodify(file, ":t:r")] = true end
+  _G.installed = vim.tbl_keys(names)
+  table.sort(_G.installed)]],
+  note = "every colorscheme file there is, one in a package that is not loaded",
+})
+cmd(
+  "UI themes",
+  [[(function()
+    local listed = {}
+    for _, line in ipairs(vim.split(_G.text(), "\n")) do
+      local name = line:match("^%s+(%S+)$") or line:match("^%s*✓ (%S+)$")
+      listed[#listed + 1] = name
+    end
+    table.sort(listed)
+    assert(vim.tbl_contains(listed, "sheet-later") and #listed > 10, vim.inspect(listed))
+    return vim.deep_equal(listed, _G.installed) and _G.said("Available themes", true)
+      or error(vim.inspect({ listed = listed, installed = _G.installed }), 0)
+  end)()]],
+  "lists exactly these"
+)
 
 cmd(
   "UI theme",
@@ -70,11 +103,16 @@ cmd(
   [[vim.g.colors_name == "tokyonight" and _G.said("Theme changed to: tokyonight", true)]],
   "then to the other one"
 )
+add({ hl = { row = 25, col = 5, bg = "#1a1b26" }, note = "which is on the screen" })
 cmd(
   "UI toggle",
   [[vim.g.colors_name == "default" and _G.said("Theme changed to: default", true)]],
   "and back"
 )
+add({
+  expect = [[_G.cell(25, 5).bg ~= tonumber("1a1b26", 16)]],
+  note = "the screen is no longer drawn in the other one",
+})
 
 cmd(
   "UI tabline-styles",
@@ -134,7 +172,4 @@ return {
   engine = "rpc",
   sizes = { { rows = 30, cols = 120 } },
   steps = steps,
-  manual = {
-    "In the real config: :UI themes lists the installed colorschemes (tokyonight and its styles among them) and :UI toggle switches between the two of `theme_toggle` with their real colours",
-  },
 }
