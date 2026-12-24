@@ -17,7 +17,18 @@ local api = vim.api
 ---@param keys string
 local function feed(keys)
   -- A refused swap raises E1513 inside the fed keys: that is the point, not a failure.
-  pcall(api.nvim_feedkeys, api.nvim_replace_termcodes(keys, true, false, true), "xt", false)
+  local codes = api.nvim_replace_termcodes(keys, true, false, true)
+  if vim.fn.has("nvim-0.12") == 1 then
+    pcall(api.nvim_feedkeys, codes, "xt", false)
+    return
+  end
+  -- Neovim 0.11 also writes it as an "Error detected while processing" message, which the scheduled_error guard takes
+  -- for a callback that threw; there the refusal is caught.
+  vim.g.spec_fed_keys = codes
+  api.nvim_exec2(
+    "try\ncall feedkeys(g:spec_fed_keys, 'xt')\ncatch /E1513:/\nendtry\nunlet g:spec_fed_keys",
+    {}
+  )
 end
 
 local function close_floats()

@@ -21,6 +21,21 @@ local function press(key)
   vim.api.nvim_feedkeys(vim.keycode(key), "mx", false)
 end
 
+--- Keys an unmodifiable buffer refuses. Neovim 0.11 also writes E21 as an "Error detected while processing" message,
+--- which the scheduled_error guard takes for a callback that threw; there the refusal is caught instead.
+---@param key string
+local function press_refused(key)
+  if vim.fn.has("nvim-0.12") == 1 then
+    pcall(vim.api.nvim_feedkeys, vim.keycode(key), "mx", false)
+    return
+  end
+  vim.g.spec_refused_keys = vim.keycode(key)
+  vim.api.nvim_exec2(
+    "try\ncall feedkeys(g:spec_refused_keys, 'mx')\ncatch /E21:/\nendtry\nunlet g:spec_refused_keys",
+    {}
+  )
+end
+
 ---@param win integer
 ---@return integer
 local function topline(win)
@@ -349,8 +364,8 @@ describe("ui.kit.shortlist: the preview pane", function()
       assert.equals("line 5\n", vim.fn.getreg('"'), "yank copies the line")
 
       local before = vim.api.nvim_buf_get_lines(h.preview.bufnr, 0, -1, false)
-      pcall(vim.api.nvim_feedkeys, vim.keycode("dd"), "mx", false)
-      pcall(vim.api.nvim_feedkeys, vim.keycode("ihello<Esc>"), "mx", false)
+      press_refused("dd")
+      press_refused("ihello<Esc>")
       assert.same(
         before,
         vim.api.nvim_buf_get_lines(h.preview.bufnr, 0, -1, false),
