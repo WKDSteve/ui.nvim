@@ -385,6 +385,24 @@ local function load_file()
   S.seen = vim.deepcopy(S.dynamic)
 end
 
+--- `slot` with the fields of `patch` in it; `vim.NIL` removes one.
+---@param slot table
+---@param patch table
+---@return table
+local function patched(slot, patch)
+  local out = vim.deepcopy(slot)
+  for k, v in pairs(patch) do
+    if k ~= "n" and k ~= "fixed" then
+      if v == vim.NIL then
+        out[k] = nil
+      else
+        out[k] = vim.deepcopy(v)
+      end
+    end
+  end
+  return out
+end
+
 ---@param a table
 ---@param b table
 ---@return boolean
@@ -422,6 +440,18 @@ local function merge_file()
     elseif came and not S.dynamic[n] then
       -- Added and cleared here before it was ever written: nothing of the file was meant.
       S.changed[n] = nil
+    end
+    local patch = S.changed[n]
+    if type(patch) == "table" and not vim.deep_equal(disk[n], S.seen[n]) then
+      -- `update()` notes where the cursor was: it brings back no slot that was
+      -- deleted elsewhere, and says nothing about one that is another now.
+      local now, old = disk[n], S.dynamic[n]
+      S.changed[n] = nil
+      if now and now.kind == old.kind and now.path == old.path then
+        S.dynamic[n] = patched(now, patch)
+        S.changed[n] = patch
+        merged = true
+      end
     end
     if not S.changed[n] and not vim.deep_equal(disk[n], S.seen[n]) then
       S.dynamic[n] = vim.deepcopy(disk[n])
@@ -561,12 +591,13 @@ end
 
 --- A change happened: mark dirty and (re)start the batching timer.
 ---@param numbers integer[]  # the slots that changed
-local function touch(numbers)
+---@param how? true|table      # the patch, when that is all that changed (default: the whole slot)
+local function touch(numbers, how)
   if not S.path or not config.get().persist then
     return
   end
   for _, n in ipairs(numbers) do
-    S.changed[n] = true
+    S.changed[n] = how or true
   end
   -- Dirty even when blocked: `flush()` must say "not written" instead of
   -- claiming success for a change that cannot reach the disk.
@@ -730,16 +761,7 @@ function M.update(n, patch)
   if not slot then
     return false, ("slot %d is empty"):format(n)
   end
-  local next_slot = vim.deepcopy(slot)
-  for k, v in pairs(patch) do
-    if k ~= "n" and k ~= "fixed" then
-      if v == vim.NIL then
-        next_slot[k] = nil
-      else
-        next_slot[k] = vim.deepcopy(v)
-      end
-    end
-  end
+  local next_slot = patched(slot, patch)
   local ok, err = check_slot(next_slot)
   if not ok then
     return false, err
@@ -749,7 +771,12 @@ function M.update(n, patch)
     return false, limit_err
   end
   S.dynamic[n] = next_slot
-  touch({ n })
+  -- A slot that was set as a whole since the last write stays that; patches add up.
+  local before = S.changed[n]
+  if before ~= true then
+    before = vim.tbl_extend("force", before or {}, patch)
+  end
+  touch({ n }, before)
   emit("set", n)
   return true
 end

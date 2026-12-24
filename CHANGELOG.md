@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.slots`: noting the cursor position in a file slot no longer brings back a slot that a second Neovim deleted, or undoes what it changed in it.
 - `ui.slots`: `slots.add(slot, n)` and the slot editor check a number against the data file as it is now, so one a second Neovim took is refused as taken.
 - `ui.slots`: a slot added here no longer takes a number that a second Neovim gave away meanwhile. `add()` looks at the data file before it picks a number, and a slot whose number is taken before it is written moves to the next free one and says which.
 - `ui.slots`: the data file is read again before it is written, so a slot that a second Neovim or a sync tool added, changed or deleted in the meantime is taken over instead of overwritten. Only the slots changed here are written over it: a slot deleted here stays deleted, and where both sides changed the same slot the later write wins.
