@@ -87,6 +87,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 - `:UI color`: `<CR>` no longer writes into a line that changed while the picker was open; it warns, and the pick stays in the yank register.
 - `:UI notify history` keeps working after a plugin passed a non-string `title`.
 - A slot's file preview cuts a very long line between characters, not inside a multi-byte one.
+- Statusline: the branch switcher leaves a file alone that is called like a branch deleted since the list was opened. git restored the file, and the switch was reported as done.
 
 - `:UI toggle`: when the theme the `theme_toggle` pair would switch to is not installed, the warning names it ("Could not load theme '...' of theme_toggle") instead of claiming that no pair is configured.
 - `<leader>ut` and the theme button of the tabline say the same as `:UI toggle` (the theme switched to, the theme that could not be loaded, or that no pair is configured) instead of staying silent.

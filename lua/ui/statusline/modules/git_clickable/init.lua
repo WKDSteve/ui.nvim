@@ -128,7 +128,8 @@ local function checkout(name)
     notify.error(("git checkout: invalid revision %s"):format(vim.inspect(name)))
     return
   end
-  git.run_async({ "checkout", name }, nil, function(res)
+  -- The `--`: a branch that is gone by now must not be taken for a file of that name, which git would then restore.
+  git.run_async({ "checkout", name, "--" }, nil, function(res)
     if res.code ~= 0 then
       local why = vim.trim(res.stderr or "")
       if why == "" then
