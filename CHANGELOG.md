@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.slots` and the state files of `ui.context` and `ui.statusline`: the write is lib.nvim's `fs.write.atomic` when that can write in place. Until such a write is done a copy of the old content lies on the disk; when the write fails and the old content cannot be put back, the error names the copy. An older lib.nvim works as before.
 - Statusline module `idle_git_log`: in a folder called `$NAME` it shows the commits of that repository, not those of the folder the variable names.
 - Statusline: the saved order stays in the state folder of Neovim when a folder in its path is called `$NAME`.
 - `ui.context`: the same for `state_file`.

@@ -2,9 +2,11 @@
 --- Replace the content of a file so that a crash, a full disk or a failed step
 --- leaves the old content, never a half-written or an empty file.
 ---
---- The normal way is `lib.nvim.fs.write.atomic` (a temp file beside the target,
---- then a rename). Where a rename is the wrong tool the file is written in place
---- and its old content put back when that fails:
+--- This is `lib.nvim.fs.write.atomic`, which knows when a rename is the wrong
+--- tool. What follows below serves a lib.nvim from before it did (one without
+--- `lib.nvim.fs.write.in_place`): its atomic write (a temp file beside the
+--- target, then a rename) is used where that is enough. Elsewhere the file is
+--- written in place and its old content put back when that fails:
 ---
 ---   * a file with several hard links (a rename would leave the other names with
 ---     the old content) and a link that points to nothing yet (a rename would
@@ -96,6 +98,10 @@ end
 ---@return boolean ok
 ---@return string|nil err
 return function(path, text)
+  local has_lib, atomic = pcall(require, "lib.nvim.fs.write.atomic")
+  if has_lib and pcall(require, "lib.nvim.fs.write.in_place") then
+    return atomic(path, text)
+  end
   local st = uv.fs_stat(path)
   if st then
     if not uv.fs_access(path, "W") then
@@ -107,7 +113,6 @@ return function(path, text)
   elseif uv.fs_lstat(path) then
     return in_place(path, text)
   end
-  local has_lib, atomic = pcall(require, "lib.nvim.fs.write.atomic")
   if not has_lib then
     return in_place(path, text)
   end
