@@ -12,12 +12,10 @@
 
 ---@return string
 return function()
-  -- `package.loaded`, not `require`: this render function runs on the very
-  -- first statusline redraw too -- a `require` here would pull
-  -- sessions.nvim in before it gets to load on its own lazy trigger (see
-  -- the identical fix/comment in filetree_cwd_mode's render function).
-  local statusline = package.loaded["sessions.statusline"]
-  if type(statusline) ~= "table" then
+  -- sessions.nvim loads its component only for its own chip, so the segment
+  -- fetches it once the plugin is there; the helper never pulls the plugin in.
+  local statusline = require("ui.statusline.utils.component").get("sessions", "sessions.statusline")
+  if not statusline then
     return ""
   end
   -- Plain text with the name of the session in it: a `%` there is no statusline item.
