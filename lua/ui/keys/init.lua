@@ -141,8 +141,10 @@ function M.mappings(prefix, opts)
       local raw = raw_lhs(map)
       if raw:sub(1, #praw) == praw and #raw > #praw and not seen[raw] then
         local desc = map.desc
+        -- Also for a hidden one: a buffer-local mapping still wins over the global one below it, which
+        -- would be listed under a description that is not what the key does here.
+        seen[raw] = true
         if desc ~= "which_key_ignore" then
-          seen[raw] = true
           local rest = vim.fn.keytrans(raw:sub(#praw + 1))
           out[#out + 1] = {
             lhs = vim.fn.keytrans(raw),
