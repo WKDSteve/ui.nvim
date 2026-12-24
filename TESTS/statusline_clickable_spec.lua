@@ -263,7 +263,7 @@ describe("ui.statusline.modules.git_clickable", function()
 
   -- GS-15: this module now goes through `lib.nvim.git`, which spawns via
   -- `vim.system` (not `vim.fn.systemlist`) -- fake that instead, routing by
-  -- `cmd[2]` (the git subcommand), the same way `lib.nvim.git`'s own argv
+  -- the git subcommand, the same way `lib.nvim.git`'s own argv
   -- distinguishes a branch listing from a `current_branch`/`checkout` call.
   --
   -- Every click goes through `lib.nvim.git.run_async` now: the fake answers a
@@ -272,12 +272,24 @@ describe("ui.statusline.modules.git_clickable", function()
   -- process again fails these specs (`testing perf`, sheet
   -- statusline.git-branch, measured ~400 ms of freezes per switch before).
   local sync_waits = 0
+
+  ---The subcommand of a git argv: `lib.nvim.git` may put global options in front of it.
+  ---@param cmd string[]
+  ---@return string|nil
+  local function subcommand(cmd)
+    local i = 2
+    while cmd[i] and cmd[i]:sub(1, 1) == "-" do
+      i = i + ((cmd[i] == "-c" or cmd[i] == "-C") and 2 or 1)
+    end
+    return cmd[i]
+  end
+
   ---@param routes table<string, {code: integer, stdout: string, stderr: string}>
   local function mock_system(routes)
     sync_waits = 0
     ---@diagnostic disable-next-line: duplicate-set-field
     vim.system = function(cmd, opts, cb)
-      local route = routes[cmd[2]] or { code = 1, stdout = "", stderr = "" }
+      local route = routes[subcommand(cmd)] or { code = 1, stdout = "", stderr = "" }
       local res = vim.tbl_extend("force", { signal = 0 }, route)
       if cb then
         vim.schedule(function()
@@ -511,7 +523,7 @@ describe("ui.statusline.modules.git_clickable", function()
     local subcommands = {}
     ---@diagnostic disable-next-line: duplicate-set-field
     vim.system = function(cmd, opts, cb)
-      subcommands[#subcommands + 1] = cmd[2]
+      subcommands[#subcommands + 1] = subcommand(cmd)
       return mocked(cmd, opts, cb)
     end
 
