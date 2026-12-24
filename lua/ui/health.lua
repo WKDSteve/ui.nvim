@@ -42,11 +42,19 @@ local health = setmetatable({}, {
   end,
 })
 
---- Whether a module resolves.
+--- Whether a module of lib.nvim or of this plugin loads.
 ---@param mod string
 ---@return boolean
 local function has(mod)
   return (pcall(require, mod))
+end
+
+--- Whether an optional plugin is there, without loading it: a report must not
+--- start the plugins it asks about (their autocommands, keymaps, commands).
+---@param mod string
+---@return boolean
+local function installed(mod)
+  return package.loaded[mod] ~= nil or require("ui.util.soft_require").available(mod)
 end
 
 --- The hard dependency: lib.nvim. NvChad is not one any more, and neither is
@@ -99,7 +107,7 @@ local function check_dependencies()
   -- no longer reads either symbol under any variant. Whether NvChad is
   -- present or not is reported below, but as information, not as a
   -- dependency check.
-  if has("nvchad.init") then
+  if installed("nvchad.init") then
     health.info(
       "NvChad is present -- this plugin's own code does not need it, but the host may still be "
         .. "using NvChad's own tabline/dashboard/LSP-signature/colorify (see its own docs for which)"
@@ -333,10 +341,12 @@ local function check_segments()
     { "terminal", "current terminal and terminal count (terminal_count)" },
     { "lazy", "own/external plugin count (plugin_summary)" },
   }) do
-    if has(entry[1]) then
+    if installed(entry[1]) then
       health.ok(("%s -- %s"):format(entry[1], entry[2]))
     else
-      health.info(("%s not installed -- %s"):format(entry[1], entry[2]))
+      health.info(
+        ("%s not found (not installed, or not loaded yet) -- %s"):format(entry[1], entry[2])
+      )
     end
   end
 
