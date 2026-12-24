@@ -710,6 +710,64 @@ describe("ui.statusline.modules.git_clickable", function()
       return warned
     end
 
+    it("leaves a file alone that is called like a branch that is gone by now @spawn", function()
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir, "p")
+      local function run(...)
+        local argv = { "git", "-c", "user.name=t", "-c", "user.email=t@t", ... }
+        local res = vim.system(argv, { cwd = dir, text = true }):wait()
+        assert.equals(0, res.code, res.stderr)
+        return vim.trim(res.stdout)
+      end
+      run("init", "-q", "-b", "main")
+      vim.fn.writefile({ "committed" }, dir .. "/notes")
+      run("add", "notes")
+      run("commit", "-q", "-m", "one")
+      run("branch", "notes")
+      run("branch", "other")
+      vim.fn.writefile({ "changed" }, dir .. "/notes")
+
+      ---@param name string
+      ---@param before fun()
+      ---@return string said
+      local function choose(name, before)
+        local original_select, original_notify = vim.ui.select, vim.notify
+        local said
+        ---@diagnostic disable-next-line: duplicate-set-field
+        vim.ui.select = function(_items, _opts, on_choice)
+          before()
+          on_choice(name)
+        end
+        ---@diagnostic disable-next-line: duplicate-set-field
+        vim.notify = function(msg)
+          said = tostring(msg)
+        end
+        clickable._dispatch(click_id, "l")
+        wait_for(function()
+          return said
+        end)
+        vim.ui.select, vim.notify = original_select, original_notify
+        return said or ""
+      end
+
+      local saved_cwd = goto_dir(dir)
+      local ok, err = pcall(function()
+        local said = choose("notes", function()
+          run("branch", "-D", "notes")
+        end)
+        assert.same({ "changed" }, vim.fn.readfile(dir .. "/notes"))
+        assert.is_truthy(said:find("git checkout notes failed", 1, true), said)
+
+        said = choose("other", function() end)
+        assert.is_truthy(said:find("Switched to branch other", 1, true), said)
+        assert.equals("other", run("branch", "--show-current"))
+        assert.same({ "changed" }, vim.fn.readfile(dir .. "/notes"))
+      end)
+      vim.cmd("lcd " .. vim.fn.fnameescape(saved_cwd))
+      vim.fn.delete(dir, "rf")
+      assert(ok, err)
+    end)
+
     it("warns 'no commits yet' when git succeeds on a genuinely empty repo", function()
       local dir = vim.fn.tempname()
       vim.fn.mkdir(dir, "p")
