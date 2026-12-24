@@ -7,7 +7,7 @@
 
 local RAW = {
   format = { "F0AD", "~" },
-  code_action = { "F0EB", "*" },
+  code_actions = { "F0EB", "*" },
   inspect = { "F0349", "?" },
   copy_all = { "F0C5", "c" },
   copy_marked = { "F018F", "c" },

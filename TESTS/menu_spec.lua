@@ -1437,3 +1437,12 @@ describe("ui.menu Paste Content", function()
     vim.cmd("bwipeout!")
   end)
 end)
+
+describe("ui.menu icons", function()
+  it("has one for every entry of the general sections", function()
+    local icons = require("ui.menu.icons")
+    for name in pairs(require("ui.menu.config").DEFAULTS.entries) do
+      assert.is_string(icons[name], name)
+    end
+  end)
+end)
