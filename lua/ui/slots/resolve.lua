@@ -67,7 +67,7 @@ end
 function M.context(count)
   local function bufname()
     local name = vim.api.nvim_buf_get_name(0)
-    return name ~= "" and vim.fs.normalize(name) or ""
+    return name ~= "" and vim.fs.normalize(name, { expand_env = false }) or ""
   end
   return {
     file = bufname,
@@ -79,7 +79,7 @@ function M.context(count)
       return require("lib.nvim.fs.project_key")()
     end,
     cwd = function()
-      return vim.fs.normalize((vim.uv or vim.loop).cwd() or vim.fn.getcwd())
+      return vim.fs.normalize((vim.uv or vim.loop).cwd() or vim.fn.getcwd(), { expand_env = false })
     end,
     line = function()
       return vim.api.nvim_win_get_cursor(0)[1]

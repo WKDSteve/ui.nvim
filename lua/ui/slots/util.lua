@@ -28,4 +28,13 @@ function M.warn_unknown(unknown, where)
   end
 end
 
+--- `vim.fs.normalize` for the path of a slot: a `$VAR` in it is put in, except when a file exists under
+--- exactly this name -- `$` is an ordinary character in a file name (`$USER.md`).
+---@param path string
+---@return string
+function M.normalize(path)
+  local literal = path:find("$", 1, true) ~= nil and (vim.uv or vim.loop).fs_lstat(path) ~= nil
+  return vim.fs.normalize(path, { expand_env = not literal })
+end
+
 return M
