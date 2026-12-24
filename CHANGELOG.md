@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline variant `minimal`: a `%` in the working directory is shown as it is instead of being read as a statusline item.
 - Statusline: a long path under the home folder is shortened to `~/projects/…/file.lua`; the slash was lost (`~projects/…`, which reads as the home of a user "projects").
 - Statusline path in `cwd` mode follows a `:cd`; it stayed relative to the directory in which the file was first shown.
 - Statusline path: a file in a folder whose name only begins like the home folder or the working directory (`/home/anna` next to `/home/ann`) is shown with its real path instead of `~/a/...` or a cut-off one.
