@@ -183,7 +183,8 @@ local function target_path(slot, ctx)
   then
     return "", unknown, "a network path can only be set in setup()"
   end
-  return vim.fs.normalize(vim.fn.fnamemodify(vim.fs.normalize(resolved), ":p")), unknown
+  local absolute = vim.fn.fnamemodify(util.normalize(resolved), ":p")
+  return vim.fs.normalize(absolute, { expand_env = false }), unknown
 end
 
 --- The absolute path a file slot names (placeholders put in), for kinds that read it.
