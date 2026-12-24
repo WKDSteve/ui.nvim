@@ -92,6 +92,30 @@ describe("ui.keys", function()
     assert.same({ "a" }, hits)
   end)
 
+  it("cuts a long description instead of pushing the keys out of the window", function()
+    vim.keymap.set("n", PREFIX .. "z", function() end, { desc = ("ä long one "):rep(30) })
+    vim.keymap.set("n", PREFIX .. "ba", function() end, { desc = ("ä long one "):rep(30) })
+    local surf = keys.open(PREFIX)
+    local function check(keys_shown)
+      local buf = vim.api.nvim_win_get_buf(surf.winid)
+      local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+      local text = table.concat(lines, "\n")
+      assert.is_not_nil(text:find("…", 1, true))
+      for i, line in ipairs(lines) do
+        assert.is_true(vim.fn.strdisplaywidth(line) <= vim.api.nvim_win_get_width(surf.winid))
+        assert.is_true(vim.endswith(line, keys_shown[i]), line)
+      end
+    end
+    check({ "<C-X> ", " a ", " b ▸ ", " z " })
+    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("jj<CR>", true, false, true), "mx", false)
+    vim.wait(5000, function()
+      return vim.api.nvim_buf_get_lines(0, 0, 1, false)[1]:find("Back", 1, true) ~= nil
+    end)
+    surf = { winid = vim.api.nvim_get_current_win() }
+    check({ "", "", " a ", " b " }) -- the row "Back" and the rule below it come first
+    vim.api.nvim_win_close(surf.winid, true)
+  end)
+
   it("returns nil for a prefix with nothing under it", function()
     assert.is_nil(keys.open("<leader>qqqq"))
   end)
