@@ -51,6 +51,10 @@ local VERSION = 1
 local MAX_N = config.MAX_N
 -- How long a save waits for another Neovim that is saving the same file.
 local LOCK_WAIT_MS = 1000
+-- Above 2^53 a double no longer holds every integer, and lib.nvim's JSON
+-- encoder refuses such a number up to 2^64 (above that it is a float again).
+-- One of them would fail the write of all slots.
+local EXACT_MAX, INTEGER_MAX = 2 ^ 53, 2 ^ 64
 
 ---@class Ui.Slots.Store.State
 ---@field fixed table<integer, Ui.Slots.Slot>
@@ -117,18 +121,33 @@ local function emit(event, n)
   end
 end
 
---- A value is safe to write as JSON when it is a string, a finite number, a
---- boolean, or a table of such (no functions, no cycles). Returns the cleaned
---- copy, or nil when the value cannot be kept.
+---@param n number
+---@return boolean
+local function too_large(n)
+  local size = math.abs(n)
+  return size > EXACT_MAX and size <= INTEGER_MAX
+end
+
+--- A value is safe to write as JSON when it is a string, a finite number that
+--- is not `too_large`, a boolean, or a table of such (no functions, no cycles).
+--- Returns the cleaned copy, or nil when the value cannot be kept.
 ---@param v any
 ---@param depth integer
+---@param name? string    # where `v` sits, for `lost`
+---@param lost? string[]  # collects the places of the numbers that were too large
 ---@return any
-local function clean(v, depth)
+local function clean(v, depth, name, lost)
   local t = type(v)
   if t == "string" or t == "boolean" then
     return v
   elseif t == "number" then
     if v ~= v or v == math.huge or v == -math.huge then
+      return nil
+    end
+    if too_large(v) then
+      if lost then
+        lost[#lost + 1] = name
+      end
       return nil
     end
     return v
@@ -140,8 +159,13 @@ local function clean(v, depth)
     end
     local out = {}
     for k, x in pairs(v) do
-      if type(k) == "string" or type(k) == "number" then
-        local c = clean(x, depth + 1)
+      local kind = type(k)
+      if kind == "number" and k ~= math.huge and k ~= -math.huge and too_large(k) then
+        if lost then
+          lost[#lost + 1] = ("%s, a key"):format(name or "?")
+        end
+      elseif kind == "string" or kind == "number" then
+        local c = clean(x, depth + 1, lost and ("%s.%s"):format(name, tostring(k)), lost)
         if c ~= nil then
           out[k] = c
         end
@@ -150,6 +174,20 @@ local function clean(v, depth)
     return out
   end
   return nil
+end
+
+--- One line about the numbers `clean()` left out: the first place and how many.
+---@param lost string[]
+---@return string
+local function lost_text(lost)
+  table.sort(lost)
+  -- A place is built from the file's own keys: one line, and not longer.
+  local first = lost[1]:gsub("%c", " ")
+  if #first > 100 then
+    first = first:sub(1, 100) .. "…"
+  end
+  local more = #lost > 1 and (" and %d more"):format(#lost - 1) or ""
+  return ("%s%s (a number beyond 2^53 is not exact)"):format(first, more)
 end
 
 --- The first string in `v` (nested tables included) that is longer than `max`,
@@ -255,9 +293,10 @@ end
 
 --- Cleaned copy of one persisted entry, or nil plus the reason.
 ---@param entry any
+---@param lost? string[]  # collects the places of the numbers that were too large
 ---@return Ui.Slots.Slot|nil
 ---@return string|nil reason
-local function read_entry(entry)
+local function read_entry(entry, lost)
   if type(entry) ~= "table" then
     return nil, "not a table"
   end
@@ -274,7 +313,7 @@ local function read_entry(entry)
   local slot = {}
   for k, v in pairs(entry) do
     if type(k) == "string" and k ~= "fixed" then
-      local c = clean(v, 0)
+      local c = clean(v, 0, lost and ("slot %d %s"):format(entry.n, k), lost)
       if c ~= nil then
         slot[k] = c
       end
@@ -303,8 +342,9 @@ local function read_slots(data, path)
   -- that has thousands.
   local found = {}
   local dropped, first_reason = 0, nil
+  local lost = {}
   for _, entry in ipairs(data.slots) do
-    local slot, reason = read_entry(entry)
+    local slot, reason = read_entry(entry, lost)
     if slot then
       if S.fixed[slot.n] then
         -- Not written back either: the file is copied before it is saved again.
@@ -317,6 +357,15 @@ local function read_slots(data, path)
       dropped = dropped + 1
       first_reason = first_reason or reason
     end
+  end
+  if #lost > 0 then
+    S.backup_due = true
+    say_once(
+      ("left out of %s: %s; the file is copied before it is saved again"):format(
+        path,
+        lost_text(lost)
+      )
+    )
   end
   if dropped > 0 then
     -- What was not read is not written back: the next save would leave it out.
@@ -480,10 +529,11 @@ local function snapshot()
   local numbers = vim.tbl_keys(S.dynamic)
   table.sort(numbers)
   local list = {}
+  local lost = {}
   for _, n in ipairs(numbers) do
     local slot = S.dynamic[n]
     if persistable(slot.kind) then
-      local c = clean(slot, 0)
+      local c = clean(slot, 0, ("slot %d"):format(n), lost)
       if c then
         c.n = n
       end
@@ -492,6 +542,9 @@ local function snapshot()
         list[#list + 1] = c
       end
     end
+  end
+  if #lost > 0 then
+    say_once("not saved: " .. lost_text(lost))
   end
   return { format = FORMAT, version = VERSION, root = S.root, slots = list }
 end
