@@ -538,6 +538,16 @@ that own the data (cross-feature report, finding E). Each ships a
 `docs/statusline.md` covering lualine, heirline and the native statusline
 as well, so the component is not ui.nvim-specific.
 
+A sibling need not load its component by itself. `recommender_badge` and
+`session_status` fetch it as soon as the plugin is loaded
+(`ui.statusline.utils.component`). Three segments stay empty until the
+component is loaded, because drawing it costs more than a segment should
+start unasked: `sandbox_ambient` runs `docker ps`/`podman ps` every few
+seconds, `runtime_analysis_ampel` reads the telemetry files every few
+seconds, `github_stats_badge` reads the stored history of the repo. To have
+one of them, load its component after the plugin's `setup()`, e.g.
+`require("sandbox.statusline")`.
+
 **This plugin builds it, from a documented API.** One of the seven:
 
 `filetree_cwd_mode` calls `filetree.feature("cwd_mode").badge()` — the
