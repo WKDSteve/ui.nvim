@@ -53,6 +53,22 @@ return {
       note = "its shell runs",
     },
     {
+      lua = [[vim.api.nvim_chan_send(vim.bo.channel, (vim.fn.has("win32") == 1 and "cd" or "pwd") .. "\r")]],
+      note = "pwd in the shell",
+    },
+    {
+      wait = [[(function()
+        -- Without the line breaks of the narrow terminal and with one kind of slash.
+        local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false)):gsub("\\", "/"):gsub("%s", "")
+        local real = vim.fs.normalize(vim.uv.fs_realpath(_G.dir))
+        return _G.dir ~= vim.fs.normalize(vim.fn.getcwd())
+          and (text:find("pwd" .. real, 1, true) or text:find("cd" .. real, 1, true)
+            or text:find("pwd" .. _G.dir, 1, true) or text:find("cd" .. _G.dir, 1, true)) ~= nil
+      end)()]],
+      timeout = 20000,
+      note = "answers with the file's directory, which is not the editor's",
+    },
+    {
       expect = "vim.api.nvim_buf_is_valid(_G.file_buf) and vim.api.nvim_get_current_buf() ~= _G.file_buf",
       note = "the file stays, the terminal is a buffer of its own",
     },
@@ -60,8 +76,5 @@ return {
       lua = "vim.fn.jobstop(vim.bo.channel); vim.cmd('bwipeout!')",
       note = "close the shell again",
     },
-  },
-  manual = {
-    "In the real config: right click in a file, Open in terminal; pwd in the shell names the file's directory",
   },
 }
