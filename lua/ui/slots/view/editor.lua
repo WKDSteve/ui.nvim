@@ -195,6 +195,9 @@ local function sheet_fields(kind, slot, n, defaults, typed)
       end
     end
   end
+  if not n then
+    store.refresh()
+  end
   fields[#fields + 1] = {
     name = "number",
     label = "Number",
@@ -205,6 +208,7 @@ local function sheet_fields(kind, slot, n, defaults, typed)
       if not num or num ~= math.floor(num) or num < 1 or num > config.MAX_N then
         return false, ("a whole number from 1 to %d"):format(config.MAX_N)
       end
+      store.refresh()
       if num ~= n and store.get(num) then
         return false, ("slot %d is taken"):format(num)
       end
