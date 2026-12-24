@@ -288,6 +288,8 @@ its own `threshold`/`custom_aliases`/`blacklist`, so this always agrees with
 what `:Recommender` itself would report; no separate config to keep in
 sync. The result is cached per buffer by `nvim_buf_get_changedtick`, so
 editing invalidates it but an unrelated redraw does not re-scan the buffer.
+The badge is empty until recommender.nvim is loaded (its `setup()`), which this
+segment never does itself; from then on it fetches the plugin's component.
 
 `breadcrumbs` is coloured by the current mode band, which takes one extra
 piece (a highlight group per mode) -- `ui.statusline.modules.breadcrumbs`
