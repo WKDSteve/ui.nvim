@@ -274,7 +274,9 @@ local function data_dir()
   if type(custom) == "string" and custom ~= "" then
     -- normalize() expands "~" and environment variables; mkdir/writefile do not.
     -- Absolute, so a pending write cannot land in another directory after a :cd.
-    return vim.fs.normalize(vim.fn.fnamemodify(vim.fs.normalize(custom), ":p"))
+    -- Once: a "$" that is still there is part of a name.
+    local absolute = vim.fn.fnamemodify(vim.fs.normalize(custom), ":p")
+    return vim.fs.normalize(absolute, { expand_env = false })
   end
   return vim.fs.joinpath(vim.fn.stdpath("data"), "ui", "slots")
 end
