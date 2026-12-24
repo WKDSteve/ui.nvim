@@ -85,12 +85,20 @@ end
 
 --- The work tree root `dir` belongs to, or nil outside any repo. A plain
 --- upward filesystem lookup for `.git` (a directory, or the file a worktree
---- or submodule has) -- no process, so a non-repo buffer costs nothing.
+--- or submodule has) -- no process, so a non-repo buffer costs nothing. Not
+--- `vim.fs.find`: it reads a directory called `$NAME` as a variable.
 ---@param dir string
 ---@return string|nil
 local function repo_root(dir)
-  local found = vim.fs.find(".git", { path = dir, upward = true, limit = 1 })[1]
-  return found and vim.fs.dirname(found) or nil
+  local at = vim.fs.normalize(dir, { expand_env = false })
+  while not (vim.uv or vim.loop).fs_stat((at:gsub("/$", "")) .. "/.git") do
+    local parent = vim.fs.dirname(at)
+    if parent == at or parent == "." then
+      return nil
+    end
+    at = parent
+  end
+  return at
 end
 
 --- Start a new idle phase's cache once `idle.phase()` moved on, stopping any

@@ -93,4 +93,29 @@ describe("a folder called $NAME", function()
     assert.equals(literal .. "/ui.nvim/sticky.json", sticky)
     assert.equals(literal .. "/ui.nvim/statusline_order.json", order)
   end)
+
+  it("as a repository is the one whose commits the idle statusline reads", function()
+    vim.fn.mkdir(literal .. "/.git", "p")
+    vim.fn.mkdir(literal .. "/sub", "p")
+    vim.fn.mkdir(other .. "/.git", "p")
+    local dirs = {}
+    local real_git = package.loaded["lib.nvim.git"]
+    package.loaded["lib.nvim.git"] = {
+      log_async = function(_, opts)
+        dirs[#dirs + 1] = opts.dir
+        return { stop = function() end }
+      end,
+    }
+    package.loaded["ui.statusline.modules.idle_git_log"] = nil
+    local module = require("ui.statusline.modules.idle_git_log")
+    package.loaded["lib.nvim.git"] = real_git
+    package.loaded["ui.statusline.modules.idle_git_log"] = nil
+    vim.api.nvim_set_current_buf(vim.fn.bufadd(literal .. "/sub/file.lua"))
+    vim.g.statusline_winid = vim.api.nvim_get_current_win()
+    module()
+    vim.api.nvim_exec_autocmds("CursorHold", {})
+    module()
+    vim.g.statusline_winid = nil
+    assert.same({ literal }, dirs)
+  end)
 end)
