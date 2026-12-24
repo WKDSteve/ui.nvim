@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.vim_ui`: a prompt that ends in `ü` (or another character sharing a byte with the wide colon) keeps its last letter; the title showed a broken character instead.
 - `:UI color` shows its colours again after a `:colorscheme` (or `:UI theme`) in the same session; the cells stayed blank from then on.
 - `:UI color`: a pick inserted with the cursor on an umlaut (or any other non-ASCII character) goes behind it; it was written between the bytes of the character and broke it.
 - Menu: "Copy All" and "Copy Marked" say that there is no clipboard provider (a Linux without `wl-copy`, `xclip` or `xsel`) instead of reporting a copy; the unnamed register still gets the text.

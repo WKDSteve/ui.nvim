@@ -388,3 +388,20 @@ describe("ui.vim_ui", function()
     end)
   end)
 end)
+
+describe("ui.vim_ui title of a prompt", function()
+  it("drops a trailing colon and nothing of a word that ends in an umlaut", function()
+    local titles = {}
+    kit.set_dialog_hook(function(_, opts)
+      titles[#titles + 1] = opts.prompt
+      return true, "x"
+    end)
+    vim_ui.enable()
+    for _, prompt in ipairs({ "Neues Menü", "Menü: ", "Name:", "名前：" }) do
+      vim.ui.input({ prompt = prompt }, function() end)
+    end
+    vim_ui.disable()
+    kit.set_dialog_hook(nil)
+    assert.same({ "Neues Menü", "Menü", "Name", "名前" }, titles)
+  end)
+end)

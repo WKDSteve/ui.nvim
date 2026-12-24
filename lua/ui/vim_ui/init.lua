@@ -133,7 +133,10 @@ local function title_of(prompt, default)
   if type(prompt) ~= "string" or vim.trim(prompt) == "" then
     return default
   end
-  return (vim.trim(prompt):gsub("[:：]%s*$", ""))
+  -- Two patterns, not one class: a class matches single bytes, and the bytes of the wide colon also
+  -- end other characters ("ü" among them).
+  local text = vim.trim(prompt)
+  return (text:gsub("：$", ""):gsub(":$", ""))
 end
 
 --- Whether the labels fit as one row of buttons on this screen.
