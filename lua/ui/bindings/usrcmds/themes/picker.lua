@@ -4,7 +4,8 @@
 --- applies live as the list is navigated -- j/k, arrows, mouse wheel, all of
 --- it fires `CursorMoved`, which is all this needs to hook. Confirming
 --- (`<CR>`) keeps the highlighted theme; cancelling (`<Esc>`, `q`, a click
---- outside) restores whatever theme was active before the picker opened.
+--- outside) restores whatever theme was active before the picker opened, and
+--- the 'background' it had.
 ---
 --- Deliberately bypasses kit.select's `respect_override`: a foreign picker
 --- backend (telescope-ui-select, fzf-lua, ...) has no way to report cursor
@@ -53,14 +54,25 @@ function M.open()
   end
 
   local original = theme.get_current_theme()
+  local background = vim.o.background
+
+  -- A colorscheme may set 'background', and one that does not takes the value
+  -- it finds. Each theme therefore starts from the user's own value: what a
+  -- row shows does not depend on the rows passed before it, and cancelling
+  -- brings the old theme back in its own light or dark half.
+  ---@param name string
+  local function apply(name)
+    if vim.o.background ~= background then
+      vim.o.background = background
+    end
+    theme.load_theme(name)
+  end
 
   local surf = select.open({
     items = themes,
     title = "Theme",
     initial_index = index_of(themes, original),
-    on_select = function(name)
-      theme.load_theme(name)
-    end,
+    on_select = apply,
     on_cancel = function()
       -- `original` is nil only when no `:colorscheme` was ever issued this
       -- session -- unusual (a real host sets one at startup) but not
@@ -68,7 +80,7 @@ function M.open()
       -- case, so cancelling deliberately leaves the last-previewed theme
       -- applied rather than pretending there is something to restore.
       if original then
-        theme.load_theme(original)
+        apply(original)
       end
     end,
   })
@@ -80,9 +92,7 @@ function M.open()
     return
   end
 
-  local preview = debounce.new(function(name)
-    theme.load_theme(name)
-  end, PREVIEW_DEBOUNCE_MS)
+  local preview = debounce.new(apply, PREVIEW_DEBOUNCE_MS)
 
   autocmd.create("CursorMoved", function()
     if not api.nvim_win_is_valid(surf.winid) then

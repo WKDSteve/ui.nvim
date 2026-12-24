@@ -197,6 +197,47 @@ describe("ui.bindings.usrcmds.themes.picker", function()
     assert.equals(final_target, vim.g.colors_name)
   end)
 
+  it("a theme that sets 'background' does not leave it behind", function()
+    -- Two schemes of the spec: one that sets 'background', one that takes what it finds.
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir .. "/colors", "p")
+    local head = "vim.cmd('highlight clear')\n"
+    for name, text in pairs({
+      ["ui-spec-dark"] = head .. "vim.o.background = 'dark'\nvim.g.colors_name = 'ui-spec-dark'",
+      ["ui-spec-plain"] = head .. "vim.g.colors_name = 'ui-spec-plain'",
+    }) do
+      vim.fn.writefile(vim.split(text, "\n"), dir .. "/colors/" .. name .. ".lua")
+    end
+    local rtp, background = vim.o.runtimepath, vim.o.background
+    vim.opt.runtimepath:append(dir)
+    vim.o.background = "light"
+    theme.load_theme("ui-spec-plain")
+
+    local rows = {}
+    for i, name in ipairs(theme.list_themes()) do
+      rows[name] = i
+    end
+    picker.open()
+    local winid = picker_winid()
+    move_to(winid, rows["ui-spec-dark"])
+    wait_for_theme("ui-spec-dark")
+    local previewed = vim.o.background
+    move_to(winid, rows["ui-spec-plain"])
+    wait_for_theme("ui-spec-plain")
+    local after_it = vim.o.background
+    move_to(winid, rows["ui-spec-dark"])
+    wait_for_theme("ui-spec-dark")
+    vim.api.nvim_win_close(winid, true)
+    wait_for_theme("ui-spec-plain")
+    local restored = vim.o.background
+
+    vim.o.runtimepath = rtp
+    vim.o.background = background
+    theme.load_theme(themes[1])
+    vim.fn.delete(dir, "rf")
+    assert.same({ "dark", "light", "light" }, { previewed, after_it, restored })
+  end)
+
   it("is a no-op when there is nothing to pick from", function()
     local list_themes = theme.list_themes
     ---@diagnostic disable-next-line: duplicate-set-field
