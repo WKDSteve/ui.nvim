@@ -964,3 +964,31 @@ describe("ui.bindings.keymaps.tabufline.close_n_buffers", function()
     end
   )
 end)
+
+describe("ui.tabline.render with a module that returns no text", function()
+  it("draws the rest of the bar", function()
+    vim.t.bufs = { vim.api.nvim_get_current_buf() }
+    local order = { "odd", "yes", "count", "buffers", "last" }
+    local out = require("ui.tabline.render").generate({
+      order = order,
+      modules = {
+        odd = function()
+          return {}
+        end,
+        yes = function()
+          return true
+        end,
+        count = function()
+          return 7
+        end,
+        last = function()
+          return "end"
+        end,
+      },
+    })
+    vim.t.bufs = nil
+    assert.equals("7", out:sub(1, 1))
+    assert.equals("end", out:sub(-3))
+    assert.is_truthy(out:find("No Name", 1, true), "the buffers module is drawn too")
+  end)
+end)

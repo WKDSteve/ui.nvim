@@ -54,8 +54,18 @@ function M.generate(cfg)
 
     if type(mod) == "function" then
       local ok, rendered = pcall(mod, cfg)
-      if ok then
+      if ok and (rendered == nil or type(rendered) == "string" or type(rendered) == "number") then
         result[#result + 1] = rendered
+      elseif ok then
+        -- Anything else would raise in the `table.concat` below, outside the
+        -- pcall, and take the whole tabline down instead of this module.
+        warn_once(
+          "type:" .. key,
+          ("ui.tabline.render: module %q returned a %s, not a string -- rendering it empty"):format(
+            key,
+            type(rendered)
+          )
+        )
       else
         warn_once(
           "error:" .. key,
