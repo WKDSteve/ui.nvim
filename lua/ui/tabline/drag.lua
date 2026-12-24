@@ -155,10 +155,12 @@ function M.begin(bufnr)
   for _, mode in ipairs(MODES) do
     for _, key in ipairs(KEYS) do
       -- Only a GLOBAL mapping is ours to shadow and restore; a buffer-local
-      -- one wins over these anyway and is left untouched.
-      local prev = vim.fn.maparg(key, mode, false, true)
-      if type(prev) == "table" and next(prev) ~= nil and prev.buffer == 0 then
-        drag.saved[#drag.saved + 1] = { mode = mode, key = key, map = prev }
+      -- one wins over these anyway and is left untouched. `maparg()` would
+      -- name just the buffer-local one and hide the global one behind it.
+      for _, prev in ipairs(vim.api.nvim_get_keymap(mode)) do
+        if prev.lhs == key then
+          drag.saved[#drag.saved + 1] = { mode = mode, key = key, map = prev }
+        end
       end
 
       vim.keymap.set(mode, key, key == "<LeftDrag>" and on_drag or M.cancel, {

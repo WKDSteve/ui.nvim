@@ -332,3 +332,23 @@ describe("ui.tabline.drag", function()
     end)
   end)
 end)
+
+describe("ui.tabline.drag and the mouse mappings of the user", function()
+  it("puts a global mapping back that a buffer-local one covers", function()
+    local gesture = require("ui.tabline.drag")
+    local ran = 0
+    vim.keymap.set("n", "<LeftRelease>", function()
+      ran = ran + 1
+    end, { desc = "the user's" })
+    vim.keymap.set("n", "<LeftRelease>", "<Nop>", { desc = "of the buffer", buffer = true })
+    gesture.begin(vim.api.nvim_get_current_buf())
+    gesture.cancel()
+    vim.keymap.del("n", "<LeftRelease>", { buffer = true })
+
+    local map = vim.fn.maparg("<LeftRelease>", "n", false, true)
+    assert.equals("the user's", map.desc)
+    map.callback()
+    assert.equals(1, ran)
+    vim.keymap.del("n", "<LeftRelease>")
+  end)
+end)
