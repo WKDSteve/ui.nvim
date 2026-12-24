@@ -94,3 +94,26 @@ describe("ui.statusline.modules.search_count", function()
     assert.equals("", out)
   end)
 end)
+
+describe("ui.statusline.modules.undo_depth in another window", function()
+  it("shows the depth of the buffer in the window that is drawn", function()
+    local undo_depth = require("ui.statusline.modules.undo_depth")
+    local saved = vim.g.statusline_winid
+    vim.cmd("new")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "edited" })
+    local edited = vim.api.nvim_get_current_win()
+    vim.cmd("new")
+    local fresh = vim.api.nvim_get_current_win()
+
+    vim.g.statusline_winid = edited
+    local of_edited = undo_depth()
+    vim.api.nvim_set_current_win(edited)
+    vim.g.statusline_winid = fresh
+    local of_fresh = undo_depth()
+
+    vim.g.statusline_winid = saved
+    vim.cmd("silent! only!")
+    assert.is_truthy(of_edited:find("↺1", 1, true), of_edited)
+    assert.equals("", of_fresh)
+  end)
+end)

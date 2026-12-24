@@ -23,7 +23,9 @@ end
 
 ---@return string
 return function()
-  local ok, tree = pcall(vim.fn.undotree)
+  -- The buffer of the window whose statusline is drawn, not the current one.
+  local bufnr = require("ui.statusline.utils.primitives").stbufnr()
+  local ok, tree = pcall(vim.fn.undotree, bufnr)
   if not ok or type(tree) ~= "table" or not tree.seq_cur or tree.seq_cur == 0 then
     return ""
   end
