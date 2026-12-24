@@ -53,8 +53,23 @@ local function inspect_here()
   end)
 end
 
+--- Reports a missing clipboard provider (a bare Linux without wl-copy, xclip or xsel): writing `+` does not
+--- raise then, it just keeps nothing.
+---@return boolean
+local function has_clipboard()
+  if vim.fn.has("clipboard") == 1 then
+    return true
+  end
+  notify.error("Could not copy to the clipboard: no provider (see :h clipboard)")
+  return false
+end
+
 --- `:%y+`, reporting instead of raising when there is no clipboard provider.
 local function copy_all()
+  if not has_clipboard() then
+    vim.cmd("%y") -- the unnamed register still gets the text, as it did
+    return
+  end
   local ok, err = pcall(function()
     vim.cmd("%y+")
   end)
@@ -71,6 +86,9 @@ local function copy_marked(sel)
     ---@cast sel Ui.Menu.Selection
     local lines, regtype = selection.text(sel)
     vim.fn.setreg('"', lines, regtype)
+    if not has_clipboard() then
+      return
+    end
     local ok, err = pcall(vim.fn.setreg, "+", lines, regtype)
     if ok then
       notify.info("Copied selection to clipboard")

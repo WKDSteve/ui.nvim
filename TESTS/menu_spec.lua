@@ -172,6 +172,28 @@ describe("ui.menu", function()
       assert.is_truthy(text:find("epsilon", 1, true))
     end)
 
+    it("does not claim a copy when there is no clipboard provider", function()
+      local said = {}
+      local original_notify, original_has = vim.notify, vim.fn.has
+      vim.notify = function(msg)
+        said[#said + 1] = msg
+      end
+      vim.fn.has = function(feature)
+        return feature == "clipboard" and 0 or original_has(feature)
+      end
+      local marked = built_in_visual({ 1, 7 }, { 2, 3 })
+      find(marked, "Copy Marked").cmd()
+      local unnamed = vim.fn.getreg('"')
+      find(menu.items(buf), "Copy All (Buffer)").cmd()
+      vim.notify, vim.fn.has = original_notify, original_has
+      local text = table.concat(said, "\n")
+      assert.is_nil(text:find("Copied", 1, true))
+      assert.is_truthy(text:find("no provider", 1, true))
+      -- the unnamed register has the text all the same
+      assert.equals("beta\ngam", unnamed)
+      assert.equals("alpha beta\ngamma delta\nepsilon\n", vim.fn.getreg('"'))
+    end)
+
     it("deletes only the selection", function()
       local items = built_in_visual({ 1, 1 }, { 1, 6 })
       find(items, "Delete Marked").cmd()
