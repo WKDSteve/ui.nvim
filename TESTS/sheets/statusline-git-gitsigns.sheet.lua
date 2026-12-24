@@ -21,9 +21,16 @@ return {
       vim.o.laststatus = 2
       local root = vim.fn.getcwd()
       dofile(root .. "/TESTS/sheets/_plugins.lua").add("gitsigns.nvim")
-      dofile(root .. "/TESTS/sheets/fixtures/git_repo.lua")
-      _G.repo.commit("first")
-      _G.repo.branch("feature")
+      dofile(root .. "/TESTS/sheets/fixtures/git_repo.lua")]],
+      note = "gitsigns on the runtimepath and a repository",
+    },
+    {
+      lua = [[_G.repo.commit("first")]],
+      note = "a step of its own: git is slow on a busy machine",
+    },
+    { lua = [[_G.repo.branch("feature")]] },
+    {
+      lua = [[
       _G.bar = function()
         local out = {}
         for col = 1, vim.o.columns do out[col] = vim.fn.screenstring(vim.o.lines - 1, col) end
@@ -36,7 +43,7 @@ return {
         modules = { git_clickable = require("ui.statusline.modules.git_clickable") },
       })
       vim.cmd.cd(_G.repo.dir)]],
-      note = "gitsigns and the statusline as a config sets them up, a repository with two branches",
+      note = "gitsigns and the statusline as a config sets them up",
     },
     { expect = [[not _G.bar():find("main", 1, true)]], note = "no file, no branch" },
     { input = ":edit file.txt<CR>", note = "open a file, nothing more" },

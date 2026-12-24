@@ -15,10 +15,14 @@ return {
       vim.opt.shortmess:append("I")
       vim.o.swapfile = false
       vim.o.laststatus = 2
-      dofile(vim.fn.getcwd() .. "/TESTS/sheets/fixtures/git_repo.lua")
-      _G.repo.commit("Add the parser")
-      _G.repo.commit("Add tests")
-      _G.repo.commit("Fix the parser")
+      dofile(vim.fn.getcwd() .. "/TESTS/sheets/fixtures/git_repo.lua")]],
+      note = "a repository; one step per commit, a call may take 10 s and git is slow on a busy machine",
+    },
+    { lua = [[_G.repo.commit("Add the parser")]] },
+    { lua = [[_G.repo.commit("Add tests")]] },
+    { lua = [[_G.repo.commit("Fix the parser")]] },
+    {
+      lua = [[
       vim.cmd.edit(_G.repo.dir .. "/file.txt")
       _G.stl = function()
         local out = {}
@@ -45,7 +49,7 @@ return {
     { lua = "vim.o.updatetime = 200", note = "a short idle time" },
     {
       wait = "_G.stl():find('Fix the parser', 1, true) ~= nil",
-      timeout = 8000,
+      timeout = 20000,
       note = "idle: the newest commit shows",
     },
     { expect = "_G.stl():find('Add tests', 1, true) ~= nil", note = "and the one before" },
@@ -64,7 +68,7 @@ return {
     { input = "h", note = "another key, then nothing" },
     {
       wait = "_G.stl():find('Fix the parser', 1, true) ~= nil",
-      timeout = 8000,
+      timeout = 20000,
       note = "idle again: they are back",
     },
   },
