@@ -340,4 +340,27 @@ describe("ui.health", function()
       vim.fn.delete(vim.fs.dirname(file), "rf")
     end)
   end)
+
+  it("finds the optional plugins without loading them", function()
+    local root = vim.fn.tempname()
+    -- Two of those it asks about: one of the segments, and NvChad.
+    for _, name in ipairs({ "sessions/statusline", "nvchad/init" }) do
+      local file = ("%s/lua/%s.lua"):format(root, name)
+      vim.fn.mkdir(vim.fs.dirname(file), "p")
+      vim.fn.writefile({ ("_G.__ui_health_loaded = %q"):format(name), "return {}" }, file)
+    end
+    local rtp = vim.o.runtimepath
+    vim.opt.runtimepath:prepend(root)
+    local calls = capture()
+    vim.o.runtimepath = rtp
+    vim.fn.delete(root, "rf")
+    local loaded = _G.__ui_health_loaded
+    _G.__ui_health_loaded = nil
+    package.loaded["sessions.statusline"], package.loaded["nvchad.init"] = nil, nil
+
+    assert.is_nil(loaded)
+    assert.is_true(has(calls, "ok", "sessions.statusline -- "))
+    assert.is_true(has(calls, "info", "NvChad is present"))
+    assert.is_true(has(calls, "info", "sandbox.statusline not found"))
+  end)
 end)

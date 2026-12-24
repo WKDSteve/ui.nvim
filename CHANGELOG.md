@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `:checkhealth ui` no longer loads the optional plugins it reports on (sessions.nvim, sandbox.nvim, NvChad and the others): it only looks whether their module can be found.
 - The state files of `ui.context` and `ui.statusline` (what `:UI sticky` and `:UI variant` keep) are replaced as a whole: a full disk or a crash while saving no longer leaves an empty file.
 - Statusline breadcrumbs: with `laststatus` below 3 the symbol chain of an inactive window is the one around its own cursor; before, every window showed that of the current one next to its own file name.
 - Statusline cursor progress (`cursor_ctl`): with `laststatus` below 3 the row and column percentage of an inactive window are those of its own cursor, not of the current window's.
