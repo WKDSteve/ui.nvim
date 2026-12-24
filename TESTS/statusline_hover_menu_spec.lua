@@ -972,3 +972,20 @@ describe("ui.statusline.render's saved-layout restore", function()
     end
   )
 end)
+
+describe("ui.statusline.hover and a <MouseMove> mapping of the user", function()
+  it("puts it back when hover is switched off", function()
+    local tooltip = require("ui.statusline.hover")
+    tooltip.disable()
+    vim.keymap.set({ "n", "i" }, "<MouseMove>", "<Nop>", { desc = "the user's" })
+    tooltip.enable()
+    tooltip.disable()
+    local n = vim.fn.maparg("<MouseMove>", "n", false, true).desc
+    local i = vim.fn.maparg("<MouseMove>", "i", false, true).desc
+    local v = vim.fn.maparg("<MouseMove>", "v", false, true).desc
+    pcall(vim.keymap.del, { "n", "i" }, "<MouseMove>")
+    assert.equals("the user's", n)
+    assert.equals("the user's", i)
+    assert.is_nil(v)
+  end)
+end)

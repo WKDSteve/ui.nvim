@@ -54,9 +54,13 @@ local function summary_for(key)
   return entry.summary
 end
 
+--- The modes `<MouseMove>` is bound in while hover is on.
+local MODES = { "n", "i", "v" }
+
 local state = {
   enabled = false,
   saved_mousemoveevent = nil, ---@type boolean|nil
+  saved_maps = {}, ---@type { mode: string, map: table }[]
   current_key = nil, ---@type string|nil
   popup_winid = nil, ---@type integer|nil
   live_timer = nil, ---@type uv.uv_timer_t|nil
@@ -421,11 +425,19 @@ function M.enable()
   -- crosses it. Bound in every mode a user is plausibly typing or navigating
   -- in -- `<MouseMove>` only ever fires on real mouse movement, never from a
   -- keystroke, so this cannot shadow anything these modes already bind.
+  state.saved_maps = {}
+  for _, mode in ipairs(MODES) do
+    for _, map in ipairs(vim.api.nvim_get_keymap(mode)) do
+      if map.lhs == "<MouseMove>" then
+        state.saved_maps[#state.saved_maps + 1] = { mode = mode, map = map }
+      end
+    end
+  end
   local opts = { desc = "ui.statusline: hover tooltip", silent = true }
-  vim.keymap.set({ "n", "i", "v" }, "<MouseMove>", on_mouse_move, opts)
+  vim.keymap.set(MODES, "<MouseMove>", on_mouse_move, opts)
 end
 
---- Undo `enable()`: drop the keymap, restore `'mousemoveevent'`, and close
+--- Undo `enable()`: drop the keymap (and put back the one it replaced), restore `'mousemoveevent'`, and close
 --- whatever tooltip happens to be open.
 ---@return nil
 function M.disable()
@@ -434,9 +446,13 @@ function M.disable()
   end
   state.enabled = false
 
-  for _, mode in ipairs({ "n", "i", "v" }) do
+  for _, mode in ipairs(MODES) do
     pcall(vim.keymap.del, mode, "<MouseMove>")
   end
+  for _, saved in ipairs(state.saved_maps) do
+    pcall(vim.fn.mapset, saved.mode, false, saved.map)
+  end
+  state.saved_maps = {}
   clear_hover()
 
   if state.saved_mousemoveevent ~= nil then
