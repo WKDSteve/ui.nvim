@@ -291,12 +291,13 @@ function M.open()
     abort(win, backdrop)
     return nil
   end
+  -- First, so that a `winhighlight` in `wo` wins.
+  vim.wo[win].winhighlight = "NormalFloat:Normal,FloatBorder:Normal"
   for name, value in pairs(cfg.wo or {}) do
     pcall(function()
       vim.wo[win][name] = value
     end)
   end
-  vim.wo[win].winhighlight = "NormalFloat:Normal,FloatBorder:Normal"
   pcall(api.nvim_win_set_cursor, win, cursor)
 
   local augroup = api.nvim_create_augroup("UiZen", { clear = true })

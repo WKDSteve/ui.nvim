@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.zen`: a `winhighlight` in `wo` applies; it was overwritten by the default one.
 - `ui.screenkey`: after a switch to another tab page the HUD shows up there; it stayed in the old one for as long as keys were typed.
 - `ui.setup({ all = true, keymaps = false })`: the tabline still lists the buffers; without the keymaps it stayed empty.
 - Tabline: `require("ui.tabline.render").disable()` puts `'showtabline'` back; an empty default tabline stayed on the screen.
