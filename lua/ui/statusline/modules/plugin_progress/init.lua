@@ -31,6 +31,10 @@ return function()
     return ""
   end
 
+  -- The text is another plugin's: "50% done" would be an item of the statusline, and an
+  -- invalid one blanks the whole line.
+  local text = table.concat(active, SEPARATOR):gsub("%%", "%%%%")
+
   -- St_LspProgress: blue while running.
-  return " %#St_LspProgress#󰥩 " .. table.concat(active, SEPARATOR) .. " "
+  return " %#St_LspProgress#󰥩 " .. text .. " "
 end
