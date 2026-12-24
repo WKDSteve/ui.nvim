@@ -205,6 +205,16 @@ describe("ui.tabline.drag", function()
     assert.same({ b, a, c }, vim.t.bufs)
   end)
 
+  it("moves nothing on the first screen row while no bar is shown", function()
+    local before = vim.o.showtabline
+    drag.begin(a)
+    pointer_at(15)
+    vim.o.showtabline = 0
+    mapped("<LeftDrag>")()
+    vim.o.showtabline = before
+    assert.same({ a, b, c }, vim.t.bufs)
+  end)
+
   it("carries the buffer along a multi-step drag, re-reading the layout each time", function()
     drag.begin(a)
 

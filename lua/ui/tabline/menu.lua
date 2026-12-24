@@ -19,6 +19,7 @@
 local contextmenu = require("ui.contextmenu")
 local nerd = require("lib.nvim.ui.nerd_font")
 local notify = require("lib.nvim.notify").create("[ui.tabline.menu]")
+local layout = require("ui.tabline.layout")
 local state = require("ui.bindings.keymaps.tabufline.state")
 local utils = require("ui.tabline.utils")
 local reopen = require("ui.tabline.reopen")
@@ -34,13 +35,13 @@ local function icon(hex, fallback)
   return { icon = nerd.glyph(hex, fallback) }
 end
 
---- Whether the last mouse event landed on the tab bar (row 1, with a
---- tabline showing at all). For a host's own `<RightMouse>` dispatcher: after
+--- Whether the last mouse event landed on the tab bar (row 1, while
+--- there is a bar on it). For a host's own `<RightMouse>` dispatcher: after
 --- it replays the native click it should return without opening its general
 --- menu when this is true, since the chip's own menu is already on its way.
 ---@return boolean
 function M.pointer_on_tabline()
-  if vim.o.showtabline == 0 then
+  if not layout.shown() then
     return false
   end
   local ok, pos = pcall(vim.fn.getmousepos)

@@ -493,6 +493,16 @@ describe("ui.tabline.menu.pointer_on_tabline", function()
     pointer_row(1)
     assert.is_false(menu.pointer_on_tabline())
   end)
+
+  it("follows the number of tab pages with showtabline=1", function()
+    vim.o.showtabline = 1
+    pointer_row(1)
+    assert.is_false(menu.pointer_on_tabline())
+    vim.cmd.tabnew()
+    local with_two = menu.pointer_on_tabline()
+    vim.cmd.tabclose()
+    assert.is_true(with_two)
+  end)
 end)
 
 describe("ui.tabline.utils click dispatch", function()
