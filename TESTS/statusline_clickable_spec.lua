@@ -578,6 +578,48 @@ describe("ui.statusline.modules.git_clickable", function()
     assert.equals("topic/x", reg)
   end)
 
+  it("does not claim to have copied the branch name without a clipboard provider", function()
+    local top = vim.fn.tempname()
+    vim.fn.mkdir(top .. "/.git", "p")
+    vim.fn.writefile({ "ref: refs/heads/topic/y" }, top .. "/.git/HEAD")
+    local saved_cwd = vim.fn.getcwd()
+    vim.cmd("lcd " .. vim.fn.fnameescape(top))
+
+    local contextmenu = require("ui.contextmenu")
+    local original_open, original_notify = contextmenu.open, vim.notify
+    local original_has = vim.fn.has
+    local copy
+    local said = {}
+    ---@diagnostic disable-next-line: duplicate-set-field
+    contextmenu.open = function(items)
+      for _, item in ipairs(items) do
+        copy = item.name == "Copy branch name" and item or copy
+      end
+    end
+    vim.notify = function(msg)
+      said[#said + 1] = msg
+    end
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.fn.has = function(feature)
+      return feature == "clipboard" and 0 or original_has(feature)
+    end
+
+    clickable._dispatch(click_id, "r")
+    local ok, err = pcall(function()
+      copy.cmd()
+    end)
+
+    contextmenu.open, vim.notify, vim.fn.has = original_open, original_notify, original_has
+    vim.cmd("lcd " .. vim.fn.fnameescape(saved_cwd))
+    vim.fn.delete(top, "rf")
+
+    assert.is_true(ok, tostring(err))
+    local text = table.concat(said, "\n")
+    assert.is_nil(text:find("Copied", 1, true), text)
+    assert.is_truthy(text:find("No clipboard provider", 1, true), text)
+    assert.equals("topic/y", vim.fn.getreg('"'))
+  end)
+
   it("right click honours ui.setup({ menu = false })", function()
     mock_system({
       ["for-each-ref"] = { code = 0, stdout = "main\n", stderr = "" },

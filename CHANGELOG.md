@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline git menu: "Copy branch name" says that there is no clipboard provider instead of reporting a copy; the unnamed register gets the name.
 - Tabline: "Reopen closed tab" works with a locked window (`winfixbuf`, a file tree) in focus, and a tab that could not be opened stays on the list.
 - Tabline: choosing or closing a tab while a locked window (`winfixbuf`, a file tree) has the focus stays in the current tab page; it jumped to the first one and changed the buffer there.
 - `ui.zen`: a `winhighlight` in `wo` applies; it was overwritten by the default one.
