@@ -296,7 +296,11 @@ local function switchable_win(win)
     return win
   end
 
-  for _, w in ipairs(api.nvim_list_wins()) do
+  -- The windows of this tab page first: `nvim_list_wins()` starts with those of
+  -- the first tab page, and going there would leave the page the user is in.
+  local wins = api.nvim_tabpage_list_wins(api.nvim_win_get_tabpage(win))
+  vim.list_extend(wins, api.nvim_list_wins())
+  for _, w in ipairs(wins) do
     local buflisted = api.nvim_get_option_value("buflisted", { buf = api.nvim_win_get_buf(w) })
     local win_fixedbuf = api.nvim_get_option_value("winfixbuf", { win = w })
     if buflisted and not win_fixedbuf then
