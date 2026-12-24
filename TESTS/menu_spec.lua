@@ -240,6 +240,35 @@ describe("ui.menu", function()
     end)
   end)
 
+  describe("Open in terminal", function()
+    it("starts 'shell' itself, not 'shell' inside 'shell'", function()
+      local shell, jobstart = vim.o.shell, vim.fn.jobstart
+      local started = {}
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.fn.jobstart = function(cmd, opts)
+        started[#started + 1] = { cmd = cmd, term = opts.term }
+        return 1
+      end
+      local ok, err = pcall(function()
+        for _, value in ipairs({
+          vim.v.progpath,
+          '"C:\\No Such Dir\\bin\\bash.exe"',
+          '"/no such/bash" --login  -i',
+        }) do
+          vim.o.shell = value
+          find(menu.items(buf), "Open in terminal").cmd()
+        end
+      end)
+      vim.o.shell, vim.fn.jobstart = shell, jobstart
+      assert(ok, err)
+      assert.same({
+        { cmd = { vim.v.progpath }, term = true },
+        { cmd = { "C:\\No Such Dir\\bin\\bash.exe" }, term = true },
+        { cmd = { "/no such/bash", "--login", "-i" }, term = true },
+      }, started)
+    end)
+  end)
+
   describe("sister-plugin contributions: three opt-out layers", function()
     local function contributor(name, module, extra)
       return vim.tbl_extend("force", { name = name, module = module }, extra or {})

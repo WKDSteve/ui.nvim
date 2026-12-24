@@ -200,6 +200,29 @@ local function delete_file()
   })
 end
 
+--- 'shell' as an argument list, split as `:terminal` does it: at the blanks outside double quotes. Handed over as a
+--- string, `jobstart` runs `<shell> <shellcmdflag> <shell>`, and Git Bash under Windows, where Neovim leaves the flags
+--- of cmd.exe in place, ends at once with "/s: No such file or directory".
+---@return string[]
+local function shell_argv()
+  local rest = vim.o.shell
+  if vim.fn.executable(rest) == 1 then
+    return { rest }
+  end
+  local argv = {}
+  while true do
+    local word, after = rest:match('^%s*"([^"]*)"(.*)$')
+    if not word then
+      word, after = rest:match("^%s*(%S+)(.*)$")
+    end
+    if not word then
+      return argv
+    end
+    argv[#argv + 1] = word
+    rest = after
+  end
+end
+
 --- A terminal in the current file's directory. `cwd` is passed to `jobstart`
 --- rather than interpolated into a `cd <dir>; $SHELL` string: the directory
 --- comes from a buffer name, and a path may contain shell metacharacters.
@@ -219,7 +242,7 @@ local function open_terminal()
     notify.error("could not open a new buffer: " .. tostring(err_new))
     return
   end
-  local ok, job = pcall(vim.fn.jobstart, vim.o.shell, { term = true, cwd = dir })
+  local ok, job = pcall(vim.fn.jobstart, shell_argv(), { term = true, cwd = dir })
   if not ok or type(job) ~= "number" or job <= 0 then
     -- `bwipeout`, not `bdelete`: the latter leaves the empty buffer listed.
     pcall(function()

@@ -12,6 +12,8 @@ return {
       lua = [[
       vim.opt.shortmess:append("I")
       vim.o.swapfile = false
+      -- the `cd` below is one of cmd.exe; with SHELL set (a run from Git Bash) 'shell' is another one
+      if vim.fn.has("win32") == 1 then vim.o.shell = "cmd.exe" end
       _G.dir = vim.fs.normalize(vim.fn.tempname())
       vim.fn.mkdir(_G.dir, "p")
       vim.fn.writefile({ "a file elsewhere" }, _G.dir .. "/notes.txt")

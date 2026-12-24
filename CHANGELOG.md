@@ -58,6 +58,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 - Statusline module `git_clickable`: with a file of another repository or of a linked worktree in the window, a click works on that one, whose branch the segment shows. Before, "Switch branch", "Copy branch name" and "Details" took the repository of the current directory.
 - `:UI zen` opens on the lines the window shows and leaves the window scrolled as it was; before, the text could jump so that the cursor line ended up in the middle.
 - `:UI picker`: a colorscheme that sets `'background'` no longer leaves it behind. `<Esc>` brings back the old scheme in its own light or dark half, and the preview of a scheme that does not set it no longer depends on the rows passed before.
+- Context menu, "Open in terminal": the shell starts under Windows with Git Bash as `'shell'` too; it ended at once with `/s: No such file or directory`.
 - `:UI keys`: a description too long for the editor's width is cut with an ellipsis; before, it pushed the column with the keys out of the window for the whole menu.
 - `ui.screenkey`: after a switch to another tab page the HUD shows up there; it stayed in the old one for as long as keys were typed.
 - `ui.setup({ all = true, keymaps = false })`: the tabline still lists the buffers; without the keymaps it stayed empty.
