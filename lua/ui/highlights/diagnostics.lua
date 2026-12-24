@@ -34,11 +34,13 @@ function M.apply()
   local hl = require("lib.nvim.ui.hl")
 
   for _, group in ipairs(GROUPS) do
-    hl.set(group, {
-      bg = "NONE",
-      -- Keep foreground color from theme
-      link = nil,
-    })
+    -- The whole definition is written back: `nvim_set_hl` replaces a group, so
+    -- `{ bg = "NONE" }` alone would drop the theme's foreground with it.
+    local def = vim.api.nvim_get_hl(0, { name = group, link = false })
+    def.bg = nil
+    def.ctermbg = nil
+    def.default = nil
+    hl.set(group, def --[[@as Lib.Highlight.Opts]])
   end
 end
 
