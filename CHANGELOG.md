@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline variant `blocks`: the mode segment no longer fails (blank, with a warning) in a mode its table has no name for, such as `d<C-v>` or the overstrike of the command line.
 - Statusline: a progress message with a `%` ("50% done") is shown; it raised `E539` and blanked the whole statusline while the operation ran.
 - Statusline variant `minimal`: a `%` in the working directory is shown as it is instead of being read as a statusline item.
 - Statusline: a long path under the home folder is shortened to `~/projects/…/file.lua`; the slash was lost (`~projects/…`, which reads as the home of a user "projects").

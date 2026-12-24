@@ -90,13 +90,16 @@ return {
           local gen_block = get_gen_block()
           local modes = utils.modes
           local m = vim.api.nvim_get_mode().mode
+          -- Not every mode code is in the table (`cvr`, `no` with CTRL-V): same
+          -- fallback as the default theme.
+          local entry = modes[m] or { m, "Normal" }
 
           return gen_block(
             "",
-            modes[m][1],
-            "%#St_" .. modes[m][2] .. "ModeSep#",
-            "%#St_" .. modes[m][2] .. "Mode#",
-            "%#St_" .. modes[m][2] .. "ModeText#"
+            entry[1],
+            "%#St_" .. entry[2] .. "ModeSep#",
+            "%#St_" .. entry[2] .. "Mode#",
+            "%#St_" .. entry[2] .. "ModeText#"
           )
         end,
 
