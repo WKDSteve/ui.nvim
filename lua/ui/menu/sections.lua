@@ -106,7 +106,12 @@ local function paste_clipboard()
     notify.info("System clipboard is empty")
     return
   end
-  vim.api.nvim_put(vim.split(text, "\n", { plain = true }), "l", true, true)
+  local lines = vim.split(text, "\n", { plain = true })
+  -- Whole lines end in a line break: that is the end of the last line, not one more.
+  if #lines > 1 and lines[#lines] == "" then
+    lines[#lines] = nil
+  end
+  vim.api.nvim_put(lines, "l", true, true)
 end
 
 --- Write the buffer, reporting instead of raising (unnamed, read-only, ...).
