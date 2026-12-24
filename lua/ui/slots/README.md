@@ -179,6 +179,10 @@ list. There is no limit on the number of slots in a session.
   all while the copy fails).
 - Keys on the bar: a click is taken away from the editor on Neovim 0.11+; on
   0.10 it also moves the cursor under the bar.
-- Two sessions in the same project write the same data file; the last wins.
+- Two sessions in the same project share the data file. It is read again before
+  a number is given away and before it is written, so slots of the other session
+  are kept; a slot added on a number that was taken meanwhile moves to the next
+  free one, with a message. Where both change the same slot, the last wins. A
+  session shows what the other one saved after its own next change or a reload.
 - The page preview of an address needs hover.nvim and `preview.fetch = true`, and
   shows text only.
