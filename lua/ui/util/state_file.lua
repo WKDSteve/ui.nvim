@@ -5,8 +5,9 @@
 --- default location, how it validates a decoded table -- is a parameter of
 --- `new`; the rest is written once here.
 ---
---- Self-contained on purpose: `vim.json` and `vim.fn` only, so ui.nvim needs no
---- `lib.nvim` for it.
+--- Self-contained on purpose: `vim.json`, `vim.fn` and `ui.util.safe_write`, which
+--- does without `lib.nvim` where it is missing. A write that fails (a full disk)
+--- leaves the old file.
 ---
 --- A missing, unreadable or malformed file reads as "nothing saved" and never
 --- raises (this runs during startup). `write`/`remove` only touch a path that is
@@ -126,8 +127,9 @@ function M.new(spec)
     end
     local ok, err = pcall(function()
       vim.fn.mkdir(vim.fs.dirname(path), "p")
-      if vim.fn.writefile({ vim.json.encode(value) }, path) ~= 0 then
-        error("writefile failed for " .. path)
+      local written, why = require("ui.util.safe_write")(path, vim.json.encode(value) .. "\n")
+      if not written then
+        error(("writing %s failed: %s"):format(path, why), 0)
       end
     end)
     if not ok then

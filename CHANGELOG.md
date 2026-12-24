@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- The state files of `ui.context` and `ui.statusline` (what `:UI sticky` and `:UI variant` keep) are replaced as a whole: a full disk or a crash while saving no longer leaves an empty file.
 - Statusline breadcrumbs: with `laststatus` below 3 the symbol chain of an inactive window is the one around its own cursor; before, every window showed that of the current one next to its own file name.
 - Statusline cursor progress (`cursor_ctl`): with `laststatus` below 3 the row and column percentage of an inactive window are those of its own cursor, not of the current window's.
 - Statusline `search_count`: with `laststatus` below 3 the statusline of an inactive window counts in its own buffer, not in the one of the current window.

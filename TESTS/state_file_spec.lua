@@ -87,4 +87,34 @@ describe("ui.util.state_file", function()
       )
     end
   end)
+
+  it("keeps what was saved when the disk is full", function()
+    assert.is_true(file.write(default, { a = 1 }))
+    local uv = vim.uv
+    local original = uv.fs_write
+    uv.fs_write = function(fd, text, at)
+      original(fd, text:sub(1, 2), at)
+      return nil, "ENOSPC: no space left on device", "ENOSPC"
+    end
+    local ok, err = file.write(default, { a = 2 })
+    uv.fs_write = original
+    assert.is_false(ok)
+    assert.is_truthy(err:find("ENOSPC", 1, true))
+    assert.same({ a = 1 }, file.read(default))
+  end)
+
+  it("saves by replacing the file, so nobody reads a half-written one", function()
+    assert.is_true(file.write(default, { a = 1 }))
+    local before = assert(io.open(default, "rb"))
+    local ok, err = file.write(default, { a = 2 })
+    local seen = before:read("*a")
+    before:close()
+    if not ok or vim.fn.has("win32") == 1 then
+      -- Windows refuses the rename while the file is open: written in place then.
+      assert.is_true(ok, err)
+    else
+      assert.same({ a = 1 }, vim.json.decode(seen))
+    end
+    assert.same({ a = 2 }, file.read(default))
+  end)
 end)
