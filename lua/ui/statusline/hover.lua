@@ -396,8 +396,8 @@ local function on_mouse_move()
 end
 
 --- Turn on `<MouseMove>` tracking. Safe to call more than once. Degrades
---- silently to "no hover" on a Neovim without `'mousemoveevent'` (added
---- after this plugin's 0.10 floor) -- same guard `ui.kit.chooser`'s
+--- silently to "no hover" on a Neovim without `'mousemoveevent'` (older
+--- than this plugin's 0.11 minimum) -- same guard `ui.kit.chooser`'s
 --- `enable_hover` uses, for the same reason.
 ---@return nil
 function M.enable()
