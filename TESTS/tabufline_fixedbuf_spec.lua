@@ -15,10 +15,10 @@ describe("ui.tabufline from a winfixbuf window", function()
 
   after_each(function()
     vim.wo.winfixbuf = false
-    reopen.clear()
     vim.cmd("silent! tabonly!")
     vim.cmd("silent! only!")
     vim.cmd("silent! %bwipeout!")
+    reopen.clear() -- last: the wiped buffers went on it
   end)
 
   ---@param name string
@@ -50,5 +50,30 @@ describe("ui.tabufline from a winfixbuf window", function()
     assert.equals(page, vim.api.nvim_get_current_tabpage())
     assert.equals(three, vim.api.nvim_get_current_buf())
     assert.equals(first, vim.api.nvim_win_get_buf(first_win))
+  end)
+
+  it("reopens a closed tab beside the locked window", function()
+    local path = file("closed.txt")
+    vim.cmd("edit " .. vim.fn.fnameescape(path))
+    vim.cmd("edit " .. vim.fn.fnameescape(file("open.txt")))
+    vim.cmd("bdelete " .. vim.fn.bufnr(path))
+    assert.equals(1, #reopen.list())
+    locked_sidebar()
+
+    assert.is_true(reopen.reopen())
+    assert.equals(path, vim.fs.normalize(vim.api.nvim_buf_get_name(0)))
+    assert.equals(0, #reopen.list())
+  end)
+
+  it("keeps the closed tab on the list when it cannot be opened", function()
+    local path = file("closed.txt")
+    vim.cmd("edit " .. vim.fn.fnameescape(path))
+    vim.cmd("enew")
+    vim.cmd("bdelete " .. vim.fn.bufnr(path))
+    vim.cmd("silent! only!")
+    vim.wo.winfixbuf = true -- the only window there is
+
+    assert.is_false(reopen.reopen())
+    assert.equals(1, #reopen.list())
   end)
 end)

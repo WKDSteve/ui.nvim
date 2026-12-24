@@ -155,21 +155,26 @@ function M.reopen(entry)
     return false
   end
 
-  -- Matched by path, not table identity: `entry` is typically one of
-  -- `M.list()`'s own results (the tab menu's submenu builds its entries
-  -- from exactly that), and `M.list()` deep-copies -- an identity check
-  -- would never find its match there. The ring only ever holds one entry
-  -- per path (see `record`'s own dedup), so this is unambiguous.
-  for i, e in ipairs(ring) do
-    if e.path == entry.path then
-      table.remove(ring, i)
-      break
+  ---Take the entry off the list: only once it is open again or cannot be opened any more, so a
+  ---reopen that fails for another reason can be tried again.
+  local function forget()
+    -- Matched by path, not table identity: `entry` is typically one of
+    -- `M.list()`'s own results (the tab menu's submenu builds its entries
+    -- from exactly that), and `M.list()` deep-copies -- an identity check
+    -- would never find its match there. The ring only ever holds one entry
+    -- per path (see `record`'s own dedup), so this is unambiguous.
+    for i, e in ipairs(ring) do
+      if e.path == entry.path then
+        table.remove(ring, i)
+        break
+      end
     end
   end
 
   local notify = require("lib.nvim.notify").create("[ui.tabline.reopen]")
 
   if vim.fn.filereadable(entry.path) ~= 1 then
+    forget()
     notify.warn("file no longer on disk: " .. entry.path)
     return false
   end
@@ -181,15 +186,19 @@ function M.reopen(entry)
   for _, b in ipairs(vim.t.bufs or {}) do
     if api.nvim_buf_is_valid(b) and api.nvim_buf_get_name(b) == entry.path then
       state.goto_buf(b)
+      forget()
       return true
     end
   end
 
+  -- A locked window (a file tree) cannot show the file: use the one goto_buf would.
+  state.__hop_off_fixedbuf()
   local ok, err = pcall(vim.cmd.edit, vim.fn.fnameescape(entry.path))
   if not ok then
     notify.warn("reopen failed: " .. tostring(err))
     return false
   end
+  forget()
 
   pcall(api.nvim_win_set_cursor, 0, {
     math.max(1, entry.cursor[1] or 1),
