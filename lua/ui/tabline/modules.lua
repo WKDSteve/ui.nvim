@@ -104,7 +104,9 @@ local function available_space(cfg)
       local mod = (cfg.modules and cfg.modules[key]) or M[key]
       if type(mod) == "function" then
         local ok, rendered = pcall(mod, cfg)
-        rendered = ok and rendered or ""
+        -- Same rule as `render.generate()`: what is not text is drawn empty.
+        local is_text = type(rendered) == "string" or type(rendered) == "number"
+        rendered = ok and is_text and rendered or ""
         str[#str + 1] = rendered
         if not seen_buffers then
           before[#before + 1] = rendered
