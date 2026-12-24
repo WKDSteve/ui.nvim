@@ -3,11 +3,12 @@
 --- buffer line count, current column vs. line width, both clamped to
 --- 0-100 and nil on an unreadable buffer/window.
 
+local primitives = require("ui.statusline.utils.primitives")
+
 local M = {}
 
---- Compute row percentage based on cursor line and total buffer lines.
 --- @return integer|nil
-function M.compute_row_pct()
+local function row_pct()
   local ok_cur, cursor = pcall(vim.api.nvim_win_get_cursor, 0)
   local ok_cnt, total = pcall(vim.api.nvim_buf_line_count, 0)
   if not ok_cur or not ok_cnt or not cursor or not total or total < 1 then
@@ -26,10 +27,8 @@ function M.compute_row_pct()
   return pct
 end
 
---- Compute column percentage using visual screen columns (virtcol).
---- This reflects what the user sees (tabs, wide chars) and avoids encoding APIs.
 --- @return integer|nil
-function M.compute_col_pct()
+local function col_pct()
   -- Safe cursor retrieval
   local ok_cur, _ = pcall(vim.api.nvim_win_get_cursor, 0)
   if not ok_cur then
@@ -56,6 +55,21 @@ function M.compute_col_pct()
     pct = 100
   end
   return pct
+end
+
+--- Compute row percentage based on cursor line and total buffer lines, in the
+--- window whose statusline is drawn.
+--- @return integer|nil
+function M.compute_row_pct()
+  return primitives.in_drawn_win(row_pct)
+end
+
+--- Compute column percentage using visual screen columns (virtcol), in the
+--- window whose statusline is drawn. This reflects what the user sees (tabs,
+--- wide chars) and avoids encoding APIs.
+--- @return integer|nil
+function M.compute_col_pct()
+  return primitives.in_drawn_win(col_pct)
 end
 
 return M
