@@ -775,3 +775,33 @@ describe("ui.screenkey and a prompt that is not the kit's", function()
     )
   end)
 end)
+
+describe("ui.screenkey across tab pages", function()
+  it("shows the keys in the tab page they are typed in", function()
+    local hud = require("ui.screenkey")
+    local function floats()
+      return #vim.tbl_filter(function(w)
+        return vim.api.nvim_win_get_config(w).relative ~= ""
+      end, vim.api.nvim_tabpage_list_wins(0))
+    end
+    local function press(keys, wanted)
+      vim.api.nvim_feedkeys(keys, "tx", false)
+      vim.wait(500, function()
+        return floats() == wanted
+      end, 5)
+      return floats()
+    end
+
+    hud.enable()
+    local first = press("jj", 1)
+    vim.cmd("tabnew")
+    local second = press("kk", 1)
+    vim.cmd("tabprevious")
+    local left_behind = floats()
+    hud.disable()
+    vim.cmd("silent! tabonly!")
+    assert.equals(1, first)
+    assert.equals(1, second)
+    assert.equals(0, left_behind)
+  end)
+end)

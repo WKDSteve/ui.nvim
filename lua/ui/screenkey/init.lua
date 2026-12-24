@@ -280,6 +280,17 @@ end
 local function render()
   local text = build_text(hud and hud._entries or {}, cfg.width - 2) -- inside the border/padding
 
+  -- A float stays in the tab page it was opened in: after a switch the HUD opens
+  -- anew where the keys are typed now.
+  if
+    surf
+    and surf:is_valid()
+    and vim.api.nvim_win_get_tabpage(surf.winid) ~= vim.api.nvim_get_current_tabpage()
+  then
+    surf:close()
+    surf = nil
+  end
+
   if surf and surf:is_valid() then
     reposition()
     surf:set_lines({ text })
