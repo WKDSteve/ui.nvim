@@ -35,7 +35,8 @@ M.ui = {
 
       --- @return string
       cwd = function()
-        return vim.fn.getcwd()
+        -- A "%" in a directory name is text, not a statusline item.
+        return (vim.fn.getcwd():gsub("%%", "%%%%"))
       end,
 
       --- @return string
