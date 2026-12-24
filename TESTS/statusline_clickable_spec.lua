@@ -578,6 +578,79 @@ describe("ui.statusline.modules.git_clickable", function()
     assert.equals("topic/x", reg)
   end)
 
+  it("acts on the repository of the buffer when the cwd is another one", function()
+    local top = vim.fs.normalize(vim.fn.tempname())
+    vim.fn.mkdir(top .. "/.git", "p")
+    vim.fn.writefile({ "ref: refs/heads/topic/z" }, top .. "/.git/HEAD")
+    vim.b.gitsigns_status_dict = { head = "topic/z", root = top }
+
+    local contextmenu = require("ui.contextmenu")
+    local original_open, original_setreg = contextmenu.open, vim.fn.setreg
+    local original_select, original_notify = vim.ui.select, vim.notify
+    local items, reg, offered
+    local argvs, said = {}, {}
+    ---@diagnostic disable-next-line: duplicate-set-field
+    contextmenu.open = function(list)
+      items = list
+    end
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.fn.setreg = function(_, value)
+      reg = value
+    end
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.ui.select = function(list, _, on_choice)
+      offered = list
+      on_choice("other")
+    end
+    vim.notify = function(msg)
+      said[#said + 1] = msg
+    end
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.system = function(cmd, _, cb)
+      argvs[#argvs + 1] = " " .. table.concat(cmd, " ") .. " "
+      vim.schedule(function()
+        cb({ code = 0, signal = 0, stdout = "*topic/z\n other\n", stderr = "" })
+      end)
+      return {
+        kill = function() end,
+        is_closing = function()
+          return true
+        end,
+      }
+    end
+    -- gitsuite only knows the cwd: it must not be asked for this one.
+    local delegated = false
+    package.loaded["gitsuite.features.branch"] = {
+      switch = function()
+        delegated = true
+      end,
+    }
+
+    clickable._dispatch(click_id, "r")
+    for _, item in ipairs(items or {}) do
+      if item.name == "Copy branch name" then
+        item.cmd()
+      end
+    end
+    clickable._dispatch(click_id, "l")
+    wait_for(function()
+      return #argvs == 2 and table.concat(said, "\n"):find("Switched", 1, true)
+    end)
+
+    contextmenu.open, vim.fn.setreg = original_open, original_setreg
+    vim.ui.select, vim.notify = original_select, original_notify
+    vim.fn.delete(top, "rf")
+
+    assert.equals("topic/z", reg)
+    assert.is_false(delegated)
+    assert.same({ "topic/z", "other" }, offered)
+    assert.equals(2, #argvs)
+    for i, verb in ipairs({ " for-each-ref ", " checkout other " }) do
+      assert.is_truthy(argvs[i]:find(" -C " .. top .. " ", 1, true), argvs[i])
+      assert.is_truthy(argvs[i]:find(verb, 1, true), argvs[i])
+    end
+  end)
+
   it("does not claim to have copied the branch name without a clipboard provider", function()
     local top = vim.fn.tempname()
     vim.fn.mkdir(top .. "/.git", "p")

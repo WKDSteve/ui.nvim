@@ -29,16 +29,38 @@ local primitives = require("ui.statusline.utils.primitives")
 local clickable = require("ui.statusline.utils.clickable")
 local notify = require("lib.nvim.notify").create("[ui.statusline.modules.git_clickable]")
 
+--- The top directory of the repository the clicked segment names, when that is
+--- not the one of the cwd; `nil` when the cwd is right. The segment shows the
+--- branch of the buffer (gitsigns), and a file of another repository or of a
+--- linked worktree is open often enough: a click must act on what it shows.
+---@return string|nil
+local function shown_dir()
+  local win = vim.o.laststatus == 3 and 0 or vim.fn.getmousepos().winid
+  if win ~= 0 and not vim.api.nvim_win_is_valid(win) then
+    win = 0
+  end
+  local status = vim.b[vim.api.nvim_win_get_buf(win)].gitsigns_status_dict
+  local root = type(status) == "table" and status.root or nil
+  if type(root) ~= "string" or root == "" or vim.fn.isdirectory(root) == 0 then
+    return nil
+  end
+  local here = vim.fs.root(vim.fn.getcwd(), ".git")
+  if here and vim.uv.fs_realpath(here) == vim.uv.fs_realpath(root) then
+    return nil
+  end
+  return root
+end
+
 --- The branch HEAD points at, read from `<gitdir>/HEAD` instead of asking a
 --- `git symbolic-ref` process (~100 ms of a frozen editor per right click on
 --- Windows). `nil` for a detached HEAD, a HEAD outside `refs/heads/`, or no
 --- repository above the cwd -- the cases `symbolic-ref --short` reports
 --- nothing for as well. A linked worktree or submodule has a `.git` *file*
 --- naming the real git directory.
+---@param dir string|nil  the cwd when nil
 ---@return string|nil
-local function head_branch()
-  local cwd = vim.fn.getcwd()
-  local top = vim.fs.root(cwd, ".git")
+local function head_branch(dir)
+  local top = vim.fs.root(dir or vim.fn.getcwd(), ".git")
   if not top then
     return nil
   end
@@ -79,9 +101,10 @@ local list_generation = 0
 --- the editor stays responsive while git runs. `on_done(nil, err)` when git
 --- itself failed (not a repository, git not on `$PATH`); an empty list when
 --- the repository has no commits yet.
+---@param dir string|nil  the cwd when nil
 ---@param on_done fun(branches: string[]|nil, current: string|nil, err: string|nil)
 ---@return nil
-local function list_branches_async(on_done)
+local function list_branches_async(dir, on_done)
   if pending_list then
     pcall(pending_list.stop)
   end
@@ -94,7 +117,7 @@ local function list_branches_async(on_done)
       "--format=%(HEAD)%(refname:strip=2)",
       "refs/heads/",
     },
-    nil,
+    dir and { dir = dir } or nil,
     function(res)
       if generation ~= list_generation then
         return
@@ -122,14 +145,15 @@ end
 --- `git checkout <name>`, asynchronous: the result (with git's own stderr on
 --- failure) arrives as a notification once git is done.
 ---@param name string
+---@param dir string|nil  the cwd when nil
 ---@return nil
-local function checkout(name)
+local function checkout(name, dir)
   if name == "" or name:sub(1, 1) == "-" then
     notify.error(("git checkout: invalid revision %s"):format(vim.inspect(name)))
     return
   end
   -- The `--`: a branch that is gone by now must not be taken for a file of that name, which git would then restore.
-  git.run_async({ "checkout", name, "--" }, nil, function(res)
+  git.run_async({ "checkout", name, "--" }, dir and { dir = dir } or nil, function(res)
     if res.code ~= 0 then
       local why = vim.trim(res.stderr or "")
       if why == "" then
@@ -153,9 +177,10 @@ end
 --- switch).
 ---
 --- Used only when gitsuite.nvim is not loaded -- see `switch_branch` below.
+---@param dir string|nil  the cwd when nil
 ---@return nil
-local function select_and_checkout()
-  list_branches_async(function(branches, current, err)
+local function select_and_checkout(dir)
+  list_branches_async(dir, function(branches, current, err)
     if not branches then
       local detail = (err and err ~= "") and (": " .. err) or ""
       notify.warn("No git branches found (not a git repo, or git not on $PATH)" .. detail)
@@ -170,22 +195,25 @@ local function select_and_checkout()
       prompt = "Switch branch" .. (current and (" (current: " .. current .. ")") or ""),
     }, function(choice)
       if choice and choice ~= current then
-        checkout(choice)
+        checkout(choice, dir)
       end
     end)
   end)
 end
 
 --- Left click / context-menu "Switch branch": `gitsuite.features.branch.switch()`
---- when gitsuite.nvim is loaded, `select_and_checkout` above otherwise.
+--- when gitsuite.nvim is loaded, `select_and_checkout` above otherwise --
+--- also for a repository that is not the one of the cwd, the only one
+--- gitsuite's switch knows.
+---@param dir string|nil  the cwd when nil
 ---@return nil
-local function switch_branch()
-  local gitsuite_branch = soft.try("gitsuite.features.branch")
+local function switch_branch(dir)
+  local gitsuite_branch = dir == nil and soft.try("gitsuite.features.branch")
   if gitsuite_branch then
     gitsuite_branch.switch()
     return
   end
-  select_and_checkout()
+  select_and_checkout(dir)
 end
 
 --- Right click: the same switch, plus copy-branch-name and a details popup
@@ -206,11 +234,14 @@ local function open_context_menu()
 
   -- Only the name of the current branch, read from `.git/HEAD` (no process):
   -- the list is the switcher's business, and the menu must open at once.
-  local current = head_branch()
+  local dir = shown_dir()
+  local current = head_branch(dir)
   local items = {}
   contextmenu.group(
     items,
-    contextmenu.entry(true, "Switch branch", switch_branch),
+    contextmenu.entry(true, "Switch branch", function()
+      switch_branch(dir)
+    end),
     contextmenu.entry(current ~= nil, "Copy branch name", function()
       -- Without a provider (a bare Linux) writing `+` keeps nothing and raises nothing.
       if vim.fn.has("clipboard") ~= 1 then
@@ -224,7 +255,7 @@ local function open_context_menu()
       notify.info("Copied: " .. current)
     end),
     contextmenu.entry(true, "Details", function()
-      git.run_async({ "status", "--short", "--branch" }, nil, function(res)
+      git.run_async({ "status", "--short", "--branch" }, dir and { dir = dir } or nil, function(res)
         local text = vim.trim(res.stdout or "")
         if res.code ~= 0 then
           text = vim.trim(text .. "\n" .. (res.stderr or ""))
@@ -250,6 +281,8 @@ end
 -- redundant with a plain second click, but never two floats fighting over
 -- the same gesture.
 return clickable.wrap(primitives.git, {
-  l = switch_branch,
+  l = function()
+    switch_branch(shown_dir())
+  end,
   r = open_context_menu,
 })

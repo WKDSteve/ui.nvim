@@ -53,6 +53,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 - Tabline: choosing or closing a tab while a locked window (`winfixbuf`, a file tree) has the focus stays in the current tab page; it jumped to the first one and changed the buffer there.
 - `ui.zen`: a `winhighlight` in `wo` applies; it was overwritten by the default one.
 - Statusline: the branch and the change counts of gitsigns.nvim show as soon as gitsigns has read them. Before, a file just opened or a branch just switched stayed off the statusline until the next key or cursor move.
+- Statusline module `git_clickable`: with a file of another repository or of a linked worktree in the window, a click works on that one, whose branch the segment shows. Before, "Switch branch", "Copy branch name" and "Details" took the repository of the current directory.
 - `:UI zen` opens on the lines the window shows and leaves the window scrolled as it was; before, the text could jump so that the cursor line ended up in the middle.
 - `:UI picker`: a colorscheme that sets `'background'` no longer leaves it behind. `<Esc>` brings back the old scheme in its own light or dark half, and the preview of a scheme that does not set it no longer depends on the rows passed before.
 - `:UI keys`: a description too long for the editor's width is cut with an ellipsis; before, it pushed the column with the keys out of the window for the whole menu.
