@@ -193,6 +193,44 @@ describe("ui.tabline.reopen", function()
       assert.same({ 2, 3 }, vim.api.nvim_win_get_cursor(0))
     end)
 
+    it("reopens a file under its literal name", function()
+      local names = {
+        "plain",
+        "a b",
+        "ä~1",
+        "$UI_REOPEN",
+        "a$UI_REOPEN",
+        "a`b`",
+        "a%b",
+        "#",
+        "[ab]",
+        "{a,b}",
+        "+a",
+      }
+      if vim.fn.has("win32") == 0 then
+        vim.list_extend(names, { 'a"b', "a*b", "a|b", "<cfile>", "a\nb" })
+      end
+      vim.fn.mkdir(scratch_dir, "p")
+      local dir = vim.fs.normalize(vim.uv.fs_realpath(scratch_dir), { expand_env = false })
+      vim.env.UI_REOPEN = "plain"
+      local ok, err = pcall(function()
+        for _, name in ipairs(names) do
+          local path = dir .. "/" .. name .. ".txt"
+          vim.fn.writefile({ "one" }, path)
+          local buf = vim.fn.bufadd(path)
+          vim.fn.bufload(buf)
+          vim.bo[buf].buflisted = true
+          reopen.record(buf)
+          vim.api.nvim_buf_delete(buf, { force = true })
+          assert.is_true(reopen.reopen(), name)
+          local shown = vim.api.nvim_buf_get_name(0)
+          assert.equals(path, vim.fs.normalize(shown, { expand_env = false }))
+        end
+      end)
+      vim.env.UI_REOPEN = nil
+      assert(ok, err)
+    end)
+
     it("places the reopened buffer at its remembered slot", function()
       local a = open(write_file("a.txt"))
       local b = open(write_file("b.txt"))
