@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline path in `cwd` mode follows a `:cd`; it stayed relative to the directory in which the file was first shown.
 - Statusline path: a file in a folder whose name only begins like the home folder or the working directory (`/home/anna` next to `/home/ann`) is shown with its real path instead of `~/a/...` or a cut-off one.
 - `:UI keys` does not list a global mapping that a hidden (`which_key_ignore`) buffer-local one covers: picking the row ran the other mapping.
 - `ui.menu`: "Paste Content" no longer adds an empty line behind copied whole lines.
