@@ -36,3 +36,17 @@ describe("statusline path relative to the working directory", function()
     assert.equals("a.lua", inner)
   end)
 end)
+
+describe("statusline path shortened to a width", function()
+  it("keeps the slash behind the tilde", function()
+    local format = require("ui.statusline.modules.formatters").ellipsize_path_components
+    local path = "~/projects/one/two/three/four/file.lua"
+    assert.equals("~/projects/…/four/file.lua", format(path, 26))
+    assert.equals("~/…/file.lua", format(path, 13))
+    for max = 12, 40 do
+      local out = format(path, max)
+      assert.is_true(vim.fn.strdisplaywidth(out) <= max, out)
+      assert.equals("~/", out:sub(1, 2))
+    end
+  end)
+end)

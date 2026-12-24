@@ -163,7 +163,7 @@ function M.ellipsize_path_components(path, max)
     prefix = drive .. "/"
     rest = rest:sub(#drive + 2)
   elseif lib_strings.starts_with(rest, "~/") then
-    prefix = "~"
+    prefix = "~/"
     rest = rest:sub(3)
   elseif lib_strings.starts_with(rest, "/") then
     prefix = "/"
