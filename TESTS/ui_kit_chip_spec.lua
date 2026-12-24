@@ -211,7 +211,13 @@ describe("ui.kit.chip", function()
     chip.mount({ id = "spec_a", shape = "rect" })
     local win2 = assert(chip_window(), "chip window still found after the shape switch")
     local border_after = vim.api.nvim_win_get_config(win2).border
-    assert.equals("none", border_after, "rect has no border once switched, on the very same chip")
+    -- Neovim 0.12 reports "none" for a window without a border, 0.11 leaves the field out.
+    local no_border = vim.fn.has("nvim-0.12") == 1 and "none" or nil
+    assert.equals(
+      no_border,
+      border_after,
+      "rect has no border once switched, on the very same chip"
+    )
   end)
 
   it("an explicit { fg, bg } colour is applied verbatim", function()
