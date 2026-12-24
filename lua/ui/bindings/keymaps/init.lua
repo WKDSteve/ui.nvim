@@ -40,14 +40,15 @@ end
 ---@param opts Ui.Keymaps.Keys|boolean|nil
 ---@return nil
 function M.setup(opts)
+  -- Every action below reads or writes vim.t.bufs (via custom_tabufline);
+  -- without this, that list is never populated and each one silently does
+  -- nothing. See tabufline/state.lua's doc comment for why. Also without any
+  -- keymap: the tabline draws its tabs from the same list.
+  tabufline_state.setup()
+
   if opts == false then
     return
   end
-
-  -- Every action below reads or writes vim.t.bufs (via custom_tabufline);
-  -- without this, that list is never populated and each one silently does
-  -- nothing. See tabufline/state.lua's doc comment for why.
-  tabufline_state.setup()
 
   local ok, err = pcall(keymap.register, "ui.nvim", {
     order = {

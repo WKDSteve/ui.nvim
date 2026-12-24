@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.setup({ all = true, keymaps = false })`: the tabline still lists the buffers; without the keymaps it stayed empty.
 - Tabline: `require("ui.tabline.render").disable()` puts `'showtabline'` back; an empty default tabline stayed on the screen.
 - Tabline: a fixed text in `order` counts towards the width, so the buffer tabs beside it are not pushed off the screen and a click hits the tab under the pointer.
 - Tabline: a module that returns a table or `true` renders empty with a warning (as in the statusline) instead of blanking the whole tabline and the buffer tabs.
