@@ -591,15 +591,14 @@ describe("ui.slots panel and editor", function()
 
     it("builds its long lists with one write of the data file, and keeps them", function()
       start()
-      local json = require("lib.nvim.fs.json")
-      local original = json.write
+      local original = require("ui.util.safe_write")
       local writes = 0
-      json.write = function(...)
+      package.loaded["ui.util.safe_write"] = function(...)
         writes = writes + 1
         return original(...)
       end
       add_missing_files(50)
-      json.write = original
+      package.loaded["ui.util.safe_write"] = original
       assert.equals(1, writes)
       assert.equals(50, #store.list())
       assert.equals(0, config.get().save_delay_ms)
