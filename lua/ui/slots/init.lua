@@ -258,6 +258,7 @@ function M.add(slot, n)
       say(("%s is not a slot number"):format(vim.inspect(n)))
       return nil, "not a slot number"
     end
+    store.refresh()
     if store.get(num) then
       say(("slot %d is taken; clear it first"):format(num))
       return nil, "taken"

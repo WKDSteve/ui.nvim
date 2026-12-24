@@ -267,4 +267,44 @@ describe("ui.slots.store, with a data file others write too", function()
       assert.same({ "one", "two", "three", "same" }, on_disk())
     end)
   end)
+
+  describe("a number the user picks", function()
+    local slots = require("ui.slots")
+
+    before_each(function()
+      slots.reset()
+      slots.setup({ enabled = true, data_dir = dir, scope = "global", save_delay_ms = 60000 })
+    end)
+
+    after_each(function()
+      slots.reset()
+    end)
+
+    it("is refused by add(slot, n) when it was taken elsewhere", function()
+      elsewhere({ "one", "two", "three", "theirs" })
+      local n, err = slots.add({ kind = "file", path = "mine" }, 4)
+      assert.is_nil(n)
+      assert.equals("taken", err)
+      assert.equals("theirs", store.get(4).path)
+    end)
+
+    it("is offered and checked by the editor against the file as it is", function()
+      elsewhere({ "one", "two", "three", "theirs" })
+      local sheet = require("ui.kit.sheet")
+      local original, fields = sheet.open, nil
+      sheet.open = function(opts)
+        fields = opts.fields
+        return {}
+      end
+      require("ui.slots.view.editor").open({ kind = "file" })
+      sheet.open = original
+      local number = fields[#fields]
+      assert.equals("number", number.name)
+      assert.equals("5", number.default)
+      -- and one that is taken while the sheet is open
+      elsewhere({ "one", "two", "three", "theirs", "theirs too" })
+      assert.is_false((number.validate("5")))
+      assert.is_true((number.validate("6")))
+    end)
+  end)
 end)
