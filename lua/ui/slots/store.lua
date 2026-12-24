@@ -49,6 +49,8 @@ local VERSION = 1
 -- Larger numbers are never produced by `add()`; a data file naming one is
 -- corrupt or hostile and the entry is dropped.
 local MAX_N = config.MAX_N
+-- How long a save waits for another Neovim that is saving the same file.
+local LOCK_WAIT_MS = 1000
 
 ---@class Ui.Slots.Store.State
 ---@field fixed table<integer, Ui.Slots.Slot>
@@ -508,38 +510,17 @@ function M.reload_count()
   return S.reloads or 0
 end
 
---- Write the dynamic slots now. Returns false plus a reason when nothing was
---- written (persistence off, blocked, or the write failed).
+--- Read, merge and write the data file. Runs under the lock of `M.flush()`.
 ---@return boolean ok
 ---@return string|nil err
-function M.flush()
-  if S.save then
-    S.save.cancel()
-  end
-  if not S.dirty then
-    return true
-  end
-  if not S.path or S.blocked then
-    S.dirty = false
-    return false, S.blocked or "persistence is off"
-  end
-
-  local ok_mk, mk_err = pcall(vim.fn.mkdir, vim.fs.dirname(S.path), "p")
-  if not ok_mk then
-    say("could not create " .. vim.fs.dirname(S.path) .. ": " .. tostring(mk_err))
-    return false, tostring(mk_err)
-  end
-
+---@return boolean merged
+local function save_file()
   local merged, refused = merge_file()
   if refused then
     -- Still dirty: the next change looks at the file again.
     say("the slots are not saved: " .. refused, vim.log.levels.ERROR)
-    return false, refused
+    return false, refused, false
   end
-  if merged then
-    emit("merge", nil)
-  end
-
   if S.backup_due then
     S.backup_due = false
     if uv.fs_stat(S.path) then
@@ -565,7 +546,7 @@ function M.flush()
             .. " before saving it, so it is not saved: "
             .. tostring(copy_err)
         )
-        return false, tostring(copy_err)
+        return false, tostring(copy_err), merged
       end
     end
   end
@@ -575,7 +556,7 @@ function M.flush()
   local encoded, encode_err = require("lib.nvim.json").encode(snap)
   if not encoded then
     say("could not save the slots: " .. tostring(encode_err), vim.log.levels.ERROR)
-    return false, encode_err
+    return false, encode_err, merged
   end
   if #encoded > limit then
     -- What would not be read back is not written: the next start would block.
@@ -583,7 +564,7 @@ function M.flush()
       config.get().max_file_kb
     )
     say(msg, vim.log.levels.ERROR)
-    return false, msg
+    return false, msg, merged
   end
 
   local ok, err = require("ui.util.safe_write")(S.path, encoded .. "\n")
@@ -591,13 +572,52 @@ function M.flush()
     -- Every failure is told, not only the first: staying silent here is
     -- what lets someone keep adding slots that never reach the disk.
     say("could not save the slots: " .. tostring(err), vim.log.levels.ERROR)
-    return false, err
+    return false, err, merged
   end
   S.dirty = false
   S.changed = {}
   -- Read back from what was written: that is how the next look at the file sees it.
   S.seen = read_slots(vim.json.decode(encoded), S.path)
-  return true
+  return true, nil, merged
+end
+
+--- Write the dynamic slots now. Returns false plus a reason when nothing was
+--- written (persistence off, blocked, or the write failed).
+---@return boolean ok
+---@return string|nil err
+function M.flush()
+  if S.save then
+    S.save.cancel()
+  end
+  if not S.dirty then
+    return true
+  end
+  if not S.path or S.blocked then
+    S.dirty = false
+    return false, S.blocked or "persistence is off"
+  end
+
+  local ok_mk, mk_err = pcall(vim.fn.mkdir, vim.fs.dirname(S.path), "p")
+  if not ok_mk then
+    say("could not create " .. vim.fs.dirname(S.path) .. ": " .. tostring(mk_err))
+    return false, tostring(mk_err)
+  end
+
+  -- Two Neovims that close together must not both read before either writes. A
+  -- lock that cannot be had is no reason to lose the slots: then without it.
+  local ran = false
+  local function save()
+    ran = true
+    return save_file()
+  end
+  local ok, err, merged = require("lib.nvim.fs.with_lock")(S.path, save, { wait_ms = LOCK_WAIT_MS })
+  if not ran then
+    ok, err, merged = save()
+  end
+  if merged then
+    emit("merge", nil)
+  end
+  return ok == true, err
 end
 
 --- A change happened: mark dirty and (re)start the batching timer.
