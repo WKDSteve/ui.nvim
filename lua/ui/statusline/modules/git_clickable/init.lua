@@ -211,6 +211,14 @@ local function open_context_menu()
     items,
     contextmenu.entry(true, "Switch branch", switch_branch),
     contextmenu.entry(current ~= nil, "Copy branch name", function()
+      -- Without a provider (a bare Linux) writing `+` keeps nothing and raises nothing.
+      if vim.fn.has("clipboard") ~= 1 then
+        vim.fn.setreg('"', current)
+        notify.error(
+          "No clipboard provider (see :h clipboard); in the unnamed register: " .. current
+        )
+        return
+      end
       vim.fn.setreg("+", current)
       notify.info("Copied: " .. current)
     end),
