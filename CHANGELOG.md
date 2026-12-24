@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `:UI color`: a pick inserted with the cursor on an umlaut (or any other non-ASCII character) goes behind it; it was written between the bytes of the character and broke it.
 - Menu: "Copy All" and "Copy Marked" say that there is no clipboard provider (a Linux without `wl-copy`, `xclip` or `xsel`) instead of reporting a copy; the unnamed register still gets the text.
 - `ui.slots`: a file whose name contains `$NAME` of a set variable keeps its name; the slot opened the expanded path, another file.
 - `:UI help` opens its text in a window that scrolls (`q`/`<Esc>` closes) instead of a toast that cut off the title and most rows.

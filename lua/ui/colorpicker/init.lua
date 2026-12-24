@@ -333,7 +333,9 @@ local function default_pick(state, hex)
     -- After the cursor character, like `p`: a normal-mode cursor sits ON the
     -- last character, and "bg = |" wants the colour after the space.
     local line = api.nvim_buf_get_lines(o.buf, o.row, o.row + 1, false)[1] or ""
-    local col = #line == 0 and 0 or math.min((o.col or 0) + 1, #line)
+    -- Whole characters: one byte on would land inside an umlaut and break it.
+    local col = math.min(o.col or 0, #line)
+    col = col + #vim.fn.matchstr(line, ".", col)
     api.nvim_buf_set_text(o.buf, o.row, col, o.row, col, { hex })
   end
 end
