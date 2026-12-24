@@ -215,6 +215,21 @@ describe("ui.slots.store, with a data file others write too", function()
     assert.same({ "mine", "two", "three" }, on_disk())
   end)
 
+  it("does not write over a file that is no longer one of ours, and saves later", function()
+    for _, text in ipairs({ "my own notes", '{"format":"other","slots":[]}', "" }) do
+      vim.fn.writefile({ text }, data_file())
+      store.set(1, { kind = "file", path = "mine" })
+      messages = {}
+      assert.is_false((store.flush()))
+      assert.same({ text }, vim.fn.readfile(data_file()))
+      assert.is_true(said("the slots are not saved: not a ui.slots data file"))
+      assert.equals("mine", store.get(1).path)
+    end
+    elsewhere({ "one", "two", "three", "theirs" })
+    assert.is_true(store.flush())
+    assert.same({ "mine", "two", "three", "theirs" }, on_disk())
+  end)
+
   it("tells the views, and only when something came from elsewhere", function()
     local events = {}
     store.on_change(function(event)
