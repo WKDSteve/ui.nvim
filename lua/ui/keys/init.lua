@@ -19,6 +19,9 @@
 --- ones (the same precedence Neovim applies), skipping the ones whose
 --- `desc` is which-key's own `which_key_ignore` marker.
 
+local max_float_width = require("lib.nvim.window.max_float_width")
+local width = require("lib.lua.strings.width")
+
 local api = vim.api
 
 local M = {}
@@ -237,19 +240,39 @@ local function runner(m)
   end
 end
 
+-- What a menu row (`ui.kit.menu`) needs beside its label and its hint: the pad at both edges, the gap before the
+-- hint, the marker column of a level with groups, and the icon column the "Back" row gives a nested level.
+local ROW_PAD, HINT_GAP, MARKER_COL, BACK_COL = 2, 3, 3, 2
+
 ---@internal
+---One level as menu items. The keys are what the menu is for, and the window ends at the editor's edge: a label
+---that would push the hint column out of it is cut with an ellipsis instead.
 ---@param nodes Ui.Keys.Node[]
+---@param nested boolean  below the top level
 ---@return Ui.Kit.MenuItem[]
-local function items_of(nodes)
+local function items_of(nodes, nested)
   local items = {}
+  local hint_width, has_group = 0, false
   for _, n in ipairs(nodes) do
+    local item
     if n.children then
-      items[#items + 1] =
-        { label = n.label, rtxt = n.token .. " ▸", items = items_of(n.children) }
+      has_group = true
+      item = { label = n.label, rtxt = n.token .. " ▸", items = items_of(n.children, true) }
     elseif n.mapping then
-      items[#items + 1] =
+      item =
         { label = n.label, rtxt = n.token ~= "" and n.token or "↵", action = runner(n.mapping) }
     end
+    if item then
+      items[#items + 1] = item
+      hint_width = math.max(hint_width, width.display_width(item.rtxt))
+    end
+  end
+  local room = max_float_width()
+    - (ROW_PAD + HINT_GAP + hint_width)
+    - (has_group and MARKER_COL or 0)
+    - (nested and BACK_COL or 0)
+  for _, item in ipairs(items) do
+    item.label = width.truncate(item.label, math.max(1, room), { ellipsis = "…" })
   end
   return items
 end
@@ -272,7 +295,7 @@ function M.open(prefix, opts)
   end
   local shown = vim.fn.keytrans(raw_of(prefix))
   return menu.open({
-    items = items_of(nodes),
+    items = items_of(nodes, false),
     title = opts.title or (" " .. (cfg.groups[prefix] or shown) .. " "),
     relative = "cursor",
   })
