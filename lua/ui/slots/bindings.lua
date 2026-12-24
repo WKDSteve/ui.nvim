@@ -24,8 +24,23 @@ local GROUP = "ui_slots"
 --- Slots a digit key can reach.
 local DIRECT = 9
 
----@type { mode: string, lhs: string }[]
+--- `saved` is the global mapping the key had before.
+---@type { mode: string, lhs: string, rhs: function, saved: table|nil }[]
 local mapped = {}
+
+--- The global Normal-mode mapping of `lhs` (`maparg()` would name a buffer-local
+--- one first).
+---@param lhs string
+---@return table|nil
+local function global_map(lhs)
+  local raw = vim.api.nvim_replace_termcodes(lhs, true, true, true)
+  for _, m in ipairs(vim.api.nvim_get_keymap("n")) do
+    if m.lhsraw == raw or m.lhsrawalt == raw then
+      return m
+    end
+  end
+  return nil
+end
 
 --- A leader as Neovim reads it: unset or empty means a backslash.
 ---@param value any
@@ -50,8 +65,9 @@ local function map(lhs, rhs, desc)
     :gsub("<[Ll]ocal[Ll]eader>", function()
       return leader(vim.g.maplocalleader)
     end)
+  local saved = global_map(expanded)
   vim.keymap.set("n", expanded, rhs, { desc = desc, silent = true })
-  mapped[#mapped + 1] = { mode = "n", lhs = expanded }
+  mapped[#mapped + 1] = { mode = "n", lhs = expanded, rhs = rhs, saved = saved }
 end
 
 --- What is wrong with the `keys` option, as strings.
@@ -143,10 +159,19 @@ function M.attach(api)
   end, { group = group, desc = "ui.slots: remember the cursor of a slot's file" })
 end
 
---- Remove every keymap and autocommand `attach()` made.
+--- Remove every keymap and autocommand `attach()` made. A key gets back the
+--- mapping it had before; one that was mapped anew since is left alone.
 function M.detach()
-  for _, m in ipairs(mapped) do
-    pcall(vim.keymap.del, m.mode, m.lhs)
+  -- Backwards: with the same key given twice, the first one's `saved` is the user's.
+  for i = #mapped, 1, -1 do
+    local m = mapped[i]
+    local now = global_map(m.lhs)
+    if now and now.callback == m.rhs then
+      pcall(vim.keymap.del, m.mode, m.lhs)
+      if m.saved then
+        pcall(vim.fn.mapset, m.mode, false, m.saved)
+      end
+    end
   end
   mapped = {}
   -- An empty group again: clearing also drops the autocmd records.
