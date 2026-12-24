@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.windowpicker`: `chars` may hold letters outside ASCII (`"asdfjklöä"`); such a letter was shown as broken bytes and could not be picked.
 - `:UI notify history`: the further lines of a message stand under its first one when the title has umlauts.
 - `:UI notify history` keeps opening after a plugin passed a `title` with a line break.
 - `ui.vim_ui`: a prompt that ends in `ü` (or another character sharing a byte with the wide colon) keeps its last letter; the title showed a broken character instead.
