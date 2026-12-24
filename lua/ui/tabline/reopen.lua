@@ -193,12 +193,7 @@ function M.reopen(entry)
 
   -- A locked window (a file tree) cannot show the file: use the one goto_buf would.
   state.__hop_off_fixedbuf()
-  -- The path as it is: `fnameescape()` leaves a `$` alone on Windows, and `:edit` then puts the value of a variable in.
-  local ok, err = pcall(
-    api.nvim_cmd,
-    { cmd = "edit", args = { entry.path }, magic = { file = false, bar = false } },
-    {}
-  )
+  local ok, err = pcall(require("lib.nvim.buffer.open_literal"), entry.path)
   if not ok then
     notify.warn("reopen failed: " .. tostring(err))
     return false
