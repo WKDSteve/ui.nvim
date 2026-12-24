@@ -60,6 +60,39 @@ describe("ui.zen", function()
     assert.is_false(vim.api.nvim_win_is_valid(win))
   end)
 
+  it("shows the same lines in the box and leaves the window scrolled as it was", function()
+    vim.o.laststatus = 2
+    vim.o.showtabline = 2
+    vim.cmd("silent only")
+    local lines = {}
+    for i = 1, 200 do
+      lines[i] = "line " .. i
+    end
+    -- Twice: whether Neovim scrolls on its own here depends on the window it had open before.
+    for _ = 1, 2 do
+      vim.cmd("enew")
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      vim.api.nvim_win_set_cursor(0, { 120, 3 })
+      vim.cmd("normal! zt")
+      vim.cmd.redraw()
+      local before = vim.fn.winsaveview()
+      zen.open()
+      vim.cmd.redraw()
+      assert.equals(before.topline, vim.fn.winsaveview().topline)
+      zen.close()
+      vim.cmd.redraw()
+      assert.same(before, vim.fn.winsaveview())
+
+      -- A cursor moved inside the box comes along; the text stays while it is in view.
+      local win = zen.open()
+      vim.api.nvim_win_set_cursor(win, { 123, 0 })
+      zen.close()
+      vim.cmd.redraw()
+      assert.same({ 123, 0 }, vim.api.nvim_win_get_cursor(0))
+      assert.equals(before.topline, vim.fn.winsaveview().topline)
+    end
+  end)
+
   it("restores when the zen window is closed any other way", function()
     vim.o.laststatus = 2
     open_buffer()
