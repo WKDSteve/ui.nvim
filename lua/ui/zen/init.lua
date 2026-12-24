@@ -84,6 +84,8 @@ cfg = store.get()
 ---@field saved table<string, any>  # global options to restore
 ---@field augroup integer
 ---@field cursor integer[]|nil     # where the cursor was last seen inside the box
+---@field view vim.fn.winsaveview.ret # what the origin window showed when zen opened
+---@field origin_buf integer        # and of which buffer
 
 ---@type Ui.Zen.State|nil
 local state = nil
@@ -158,6 +160,13 @@ local function teardown()
     if api.nvim_buf_is_valid(s.buf) and api.nvim_win_get_buf(s.origin) ~= s.buf then
       pcall(api.nvim_win_set_buf, s.origin, s.buf)
     end
+    -- Hiding the statusline and the tabline resized the window, which scrolls it. First the old view, then the
+    -- cursor of the box: the text only moves when the cursor went somewhere else.
+    if s.buf == s.origin_buf then
+      pcall(api.nvim_win_call, s.origin, function()
+        vim.fn.winrestview(s.view)
+      end)
+    end
     if s.cursor then
       pcall(api.nvim_win_set_cursor, s.origin, s.cursor)
     end
@@ -205,6 +214,7 @@ function M.open()
   local origin = api.nvim_get_current_win()
   local buf = api.nvim_win_get_buf(origin)
   local cursor = api.nvim_win_get_cursor(origin)
+  local view = vim.fn.winsaveview()
   local g = geometry()
 
   local saved = {}
@@ -298,7 +308,7 @@ function M.open()
       vim.wo[win][name] = value
     end)
   end
-  pcall(api.nvim_win_set_cursor, win, cursor)
+  pcall(vim.fn.winrestview, view)
 
   local augroup = api.nvim_create_augroup("UiZen", { clear = true })
   -- `session` is this specific M.open() call's own state table, captured
@@ -314,6 +324,8 @@ function M.open()
     origin = origin,
     buf = buf,
     cursor = cursor,
+    view = view,
+    origin_buf = buf,
     saved = saved,
     augroup = augroup,
   }
