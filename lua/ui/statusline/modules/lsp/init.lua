@@ -66,8 +66,8 @@ local function compute_symbol_context_smart()
   return nil
 end
 
----@type { winid: integer, bufnr: integer, value: string|nil, at: integer }|nil
---- Last `compute_symbol_context_smart()` result, reused for `debounce_ms`
+---@type table<integer, { bufnr: integer, value: string|nil, at: integer }>
+--- Last `compute_symbol_context_smart()` result per window, reused for `debounce_ms`
 --- (`ui.statusline.modules.lsp.config`) instead of recomputed on every call --
 --- 'statusline' is re-evaluated on essentially every cursor move and
 --- keystroke, and a full Tree-sitter ancestor walk plus node-text extraction
@@ -78,31 +78,39 @@ end
 --- cursor position (`lsp_symbols.context()`/`symbol_context_ts()` both read
 --- it), and two windows can show the same buffer at two different cursor
 --- lines. A bufnr-only key would hand one window's breadcrumb to the other
---- for up to `debounce_ms` whenever both redraw within that window.
-local ctx_cache = nil
+--- for up to `debounce_ms` whenever both redraw within that window. One entry
+--- per window: a redraw of several statuslines asks for all of them in turn.
+local ctx_cache = {}
 
 ---@nodiscard
 ---@return string|nil
 function M.symbol_context_smart()
   local config_mod = require("ui.statusline.modules.lsp.config")
   local debounce_ms = config_mod.get("debounce_ms")
-  local winid = vim.api.nvim_get_current_win()
-  local bufnr = vim.api.nvim_get_current_buf()
+  local primitives = require("ui.statusline.utils.primitives")
+  -- The window whose statusline is drawn, which need not be the current one.
+  local winid = primitives.in_drawn_win(vim.api.nvim_get_current_win)
+  local bufnr = vim.api.nvim_win_get_buf(winid)
   local now = (vim.uv or vim.loop).now()
+  local cached = ctx_cache[winid]
 
   if
     type(debounce_ms) == "number"
     and debounce_ms > 0
-    and ctx_cache
-    and ctx_cache.winid == winid
-    and ctx_cache.bufnr == bufnr
-    and (now - ctx_cache.at) < debounce_ms
+    and cached
+    and cached.bufnr == bufnr
+    and (now - cached.at) < debounce_ms
   then
-    return ctx_cache.value
+    return cached.value
   end
 
-  local value = compute_symbol_context_smart()
-  ctx_cache = { winid = winid, bufnr = bufnr, value = value, at = now }
+  local value = primitives.in_drawn_win(compute_symbol_context_smart)
+  for win in pairs(ctx_cache) do
+    if not vim.api.nvim_win_is_valid(win) then
+      ctx_cache[win] = nil
+    end
+  end
+  ctx_cache[winid] = { bufnr = bufnr, value = value, at = now }
   return value
 end
 

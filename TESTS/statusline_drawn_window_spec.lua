@@ -75,4 +75,44 @@ describe("a statusline segment of an inactive window", function()
     local col_a, col_b = drawn(pct.compute_col_pct)
     assert.same({ 20, 0 }, { col_a, col_b })
   end)
+
+  describe("the symbol chain", function()
+    local symbols = require("ui.statusline.modules.lsp")
+    local lua = { "local M = {}", "function M.first()", "  return 1", "end" }
+
+    before_each(function()
+      fill(other, lua, { 3, 2 })
+      lua[2] = "function M.second()"
+      fill(current, lua, { 3, 2 })
+      lua[2] = "function M.first()"
+      for _, win in ipairs({ other, current }) do
+        local buf = vim.api.nvim_win_get_buf(win)
+        vim.treesitter.get_parser(buf, "lua"):parse()
+      end
+    end)
+
+    it("is the one around the cursor of that window", function()
+      local a, b = drawn(symbols.symbol_context_smart)
+      assert.is_truthy(a and a:find("first", 1, true), tostring(a))
+      assert.is_truthy(b and b:find("second", 1, true), tostring(b))
+    end)
+
+    it("is worked out once per window, not again in each redraw", function()
+      local walker = require("ui.statusline.modules.lsp.symbols.treesitter")
+      local original, walks = walker.symbol_context_ts, 0
+      walker.symbol_context_ts = function()
+        walks = walks + 1
+        return "chain"
+      end
+      local settings = require("ui.statusline.modules.lsp.config")
+      local get = settings.get
+      settings.get = function(key)
+        return key == "debounce_ms" and 60000 or get(key)
+      end
+      drawn(symbols.symbol_context_smart)
+      drawn(symbols.symbol_context_smart)
+      walker.symbol_context_ts, settings.get = original, get
+      assert.equals(2, walks)
+    end)
+  end)
 end)
