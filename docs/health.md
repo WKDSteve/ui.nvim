@@ -114,7 +114,7 @@ this cwd: <name> (tasks_counter)` (ok) or `task vault not found ...` (info)
 reports what the opt-in `tasks_counter` segment would read for the current
 directory, so an empty segment is explained.
 
-An `ℹ️ not installed` line here is never a problem — it is the report saying
+An `ℹ️ not found (not installed, or not loaded yet)` line here is never a problem — it is the report saying
 which part of the statusline will be empty and why.
 
 ---
