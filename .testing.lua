@@ -43,6 +43,8 @@ return {
     -- `node` draws the picture of a sheet's `shot` step (TESTS/sheets/kit-preset-hacker-shot.sheet.lua).
     spawn = { "git", "nvim", "node" },
   },
+  -- where the sheets find a plugin that is no dependency (TESTS/sheets/_plugins.lua); without it they are a skip
+  env_allow = { "GITSIGNS_NVIM_DIR" },
   -- gated: a failed conformance check makes `scripts/test.sh conformance` exit 1 (docs/CONFORMANCE.md of testing.nvim)
   conformance = {
     gate = true,
