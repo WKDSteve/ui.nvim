@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline breadcrumbs: with `laststatus` below 3 the symbol chain of an inactive window is the one around its own cursor; before, every window showed that of the current one next to its own file name.
 - Statusline cursor progress (`cursor_ctl`): with `laststatus` below 3 the row and column percentage of an inactive window are those of its own cursor, not of the current window's.
 - Statusline `search_count`: with `laststatus` below 3 the statusline of an inactive window counts in its own buffer, not in the one of the current window.
 - `ui.slots`: two Neovims that save at the same moment (closed together, say) wait for each other, for at most a second, so neither writes over what the other just saved.
