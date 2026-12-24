@@ -217,3 +217,22 @@ describe("ui.colorpicker behind a non-ASCII character", function()
     vim.cmd("bwipeout!")
   end)
 end)
+
+describe("ui.colorpicker and a colorscheme change", function()
+  local function first_cell()
+    return vim.api.nvim_get_hl(0, { name = "UiColorpicker_0_0" }).bg
+  end
+
+  it("colours the cells again, in an open picker and in the next one", function()
+    local surf = picker.open()
+    local before = first_cell()
+    assert.is_number(before)
+    vim.cmd("colorscheme habamax")
+    assert.equals(before, first_cell(), "the open picker keeps its colours")
+    surf:close()
+    vim.cmd("colorscheme default")
+    surf = picker.open()
+    assert.equals(before, first_cell(), "a picker opened after the switch is coloured")
+    surf:close()
+  end)
+end)

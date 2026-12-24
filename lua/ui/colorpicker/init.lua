@@ -449,7 +449,20 @@ function M.open(opts)
     end,
     desc = "ui.colorpicker: follow the cursor",
   })
+  -- A `:colorscheme` clears every highlight group, the painted cells with it.
+  local repaint = api.nvim_create_autocmd("ColorScheme", {
+    callback = function()
+      slot_hex = {}
+      if surf:is_valid() then
+        paint(state)
+      end
+    end,
+    desc = "ui.colorpicker: colour the cells again after a colorscheme change",
+  })
   surf:on_close(function()
+    pcall(api.nvim_del_autocmd, repaint)
+    -- The groups may be cleared before the next opening: it starts afresh.
+    slot_hex = {}
     if current == state then
       current = nil
     end
