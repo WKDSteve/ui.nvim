@@ -24,6 +24,12 @@
 --- at the path that is not ours is never overwritten: persistence for that
 --- scope is switched off and the reason reported once.
 ---
+--- The file is shared: another Neovim of the same project, or a sync tool, may
+--- have changed it since it was read. `flush()` reads it again first and writes
+--- only what was changed HERE over it (`S.seen`, `S.changed`): a slot that came,
+--- changed or went elsewhere is taken over, one that was deleted here stays
+--- deleted, and where both sides changed the same slot the later write wins.
+---
 --- Writes are batched over `save_delay_ms`, go through `lib.nvim.fs.json`
 --- (temp file, then rename) and `flush()` runs on `VimLeavePre` (wired by
 --- `ui.slots`) and before the scope changes. A failed write is reported and
@@ -57,6 +63,8 @@ local MAX_N = config.MAX_N
 ---@field listeners table<integer, fun(event: string, n: integer|nil)>
 ---@field next_listener integer
 ---@field reported table<string, boolean>
+---@field seen table<integer, Ui.Slots.Slot>  # the slots of the data file as last read or written
+---@field changed table<integer, true|table>  # numbers changed here since then; a table is the patch of `update()`
 local S = {
   fixed = {},
   dynamic = {},
@@ -70,6 +78,8 @@ local S = {
   listeners = {},
   next_listener = 1,
   reported = {},
+  seen = {},
+  changed = {},
 }
 
 ---@param msg string
@@ -278,46 +288,16 @@ local function read_entry(entry)
   return slot
 end
 
---- Read the data file of the current scope into `S.dynamic`.
-local function load_file()
-  S.dynamic, S.blocked, S.path, S.root = {}, nil, nil, nil
-  local cfg = config.get()
-  if not cfg.persist then
-    return
-  end
-
-  local path, root = scope_path()
-  S.path, S.root = path, root
-
-  local st = uv.fs_stat(path)
-  if not st then
-    return
-  end
-  if st.type ~= "file" then
-    S.blocked = "the data path is not a file: " .. path
-    say_once(S.blocked)
-    return
-  end
-  if st.size > cfg.max_file_kb * 1024 then
-    S.blocked = ("the data file is larger than %d KB, not read: %s"):format(cfg.max_file_kb, path)
-    say_once(S.blocked)
-    return
-  end
-
-  local data, err = require("lib.nvim.fs.json").read(path)
-  if type(data) ~= "table" or data.format ~= FORMAT or type(data.slots) ~= "table" then
-    S.blocked = ("not a ui.slots data file (%s), left untouched: %s"):format(
-      err or "wrong format marker",
-      path
-    )
-    say_once(S.blocked)
-    return
-  end
-
+--- The slots a decoded data file holds, by number. What cannot be read is left
+--- out and reported, and the file is copied before it is saved again.
+---@param data table
+---@param path string
+---@return table<integer, Ui.Slots.Slot>
+local function read_slots(data, path)
   -- One message for all the entries that were dropped: a message per entry
   -- (each with its own number) would be a notification per entry from a file
   -- that has thousands.
-  S.backup_due = false
+  local found = {}
   local dropped, first_reason = 0, nil
   for _, entry in ipairs(data.slots) do
     local slot, reason = read_entry(entry)
@@ -327,7 +307,7 @@ local function load_file()
         S.backup_due = true
         say_once(("slot %d is fixed in setup(); the saved one is ignored"):format(slot.n))
       else
-        S.dynamic[slot.n] = slot
+        found[slot.n] = slot
       end
     else
       dropped = dropped + 1
@@ -351,6 +331,82 @@ local function load_file()
       )
     )
   end
+  return found
+end
+
+--- Read a data file: its slots, nil and nil when there is no file, nil plus the
+--- reason when it is not one to read (and so not one to write over).
+---@param path string
+---@return table<integer, Ui.Slots.Slot>|nil slots
+---@return string|nil refused
+local function read_file(path)
+  local st = uv.fs_stat(path)
+  if not st then
+    return nil, nil
+  end
+  if st.type ~= "file" then
+    return nil, "the data path is not a file: " .. path
+  end
+  local max_kb = config.get().max_file_kb
+  if st.size > max_kb * 1024 then
+    return nil, ("the data file is larger than %d KB, not read: %s"):format(max_kb, path)
+  end
+  local data, err = require("lib.nvim.fs.json").read(path)
+  if type(data) ~= "table" or data.format ~= FORMAT or type(data.slots) ~= "table" then
+    return nil,
+      ("not a ui.slots data file (%s), left untouched: %s"):format(
+        err or "wrong format marker",
+        path
+      )
+  end
+  return read_slots(data, path), nil
+end
+
+--- Read the data file of the current scope into `S.dynamic`.
+local function load_file()
+  S.dynamic, S.blocked, S.path, S.root = {}, nil, nil, nil
+  S.seen, S.changed = {}, {}
+  if not config.get().persist then
+    return
+  end
+  S.path, S.root = scope_path()
+  if uv.fs_stat(S.path) then
+    S.backup_due = false
+  end
+  local slots, refused = read_file(S.path)
+  if refused then
+    S.blocked = refused
+    say_once(refused)
+    return
+  end
+  S.dynamic = slots or {}
+  S.seen = vim.deepcopy(S.dynamic)
+end
+
+--- Take over what changed in the data file since it was last read or written.
+--- Only the numbers that were not changed here: those are written over it.
+---@return boolean merged  # the slots in memory are not what they were
+local function merge_file()
+  local disk = read_file(S.path)
+  if not disk then
+    return false
+  end
+  local numbers = {}
+  for n in pairs(disk) do
+    numbers[n] = true
+  end
+  for n in pairs(S.seen) do
+    numbers[n] = true
+  end
+  local merged = false
+  for n in pairs(numbers) do
+    if not S.changed[n] and not vim.deep_equal(disk[n], S.seen[n]) then
+      S.dynamic[n] = vim.deepcopy(disk[n])
+      merged = true
+    end
+  end
+  S.seen = disk
+  return merged
 end
 
 --- The serialisable form of the dynamic slots.
@@ -365,6 +421,9 @@ local function snapshot()
       local c = clean(slot, 0)
       if c then
         c.n = n
+      end
+      -- Nothing is written that the next start would drop.
+      if c and read_entry(c) then
         list[#list + 1] = c
       end
     end
@@ -406,6 +465,10 @@ function M.flush()
   if not ok_mk then
     say("could not create " .. vim.fs.dirname(S.path) .. ": " .. tostring(mk_err))
     return false, tostring(mk_err)
+  end
+
+  if merge_file() then
+    emit("merge", nil)
   end
 
   if S.backup_due then
@@ -458,13 +521,20 @@ function M.flush()
     return false, err
   end
   S.dirty = false
+  S.changed = {}
+  -- Read back from what was written: that is how the next look at the file sees it.
+  S.seen = read_slots(vim.json.decode(encoded), S.path)
   return true
 end
 
 --- A change happened: mark dirty and (re)start the batching timer.
-local function touch()
+---@param numbers integer[]  # the slots that changed
+local function touch(numbers)
   if not S.path or not config.get().persist then
     return
+  end
+  for _, n in ipairs(numbers) do
+    S.changed[n] = true
   end
   -- Dirty even when blocked: `flush()` must say "not written" instead of
   -- claiming success for a change that cannot reach the disk.
@@ -582,7 +652,7 @@ function M.set(n, slot)
     return false, limit_err
   end
   S.dynamic[n] = copy
-  touch()
+  touch({ n })
   emit("set", n)
   return true
 end
@@ -637,7 +707,7 @@ function M.update(n, patch)
     return false, limit_err
   end
   S.dynamic[n] = next_slot
-  touch()
+  touch({ n })
   emit("set", n)
   return true
 end
@@ -654,7 +724,7 @@ function M.clear(n)
     return false, ("slot %d is empty"):format(n)
   end
   S.dynamic[n] = nil
-  touch()
+  touch({ n })
   emit("clear", n)
   return true
 end
@@ -666,8 +736,9 @@ function M.clear_all()
   if removed == 0 then
     return 0
   end
+  local numbers = vim.tbl_keys(S.dynamic)
   S.dynamic = {}
-  touch()
+  touch(numbers)
   emit("clear_all", nil)
   return removed
 end
@@ -693,14 +764,14 @@ function M.move(from, to)
     return true
   end
   S.dynamic[to], S.dynamic[from] = a, S.dynamic[to]
-  touch()
+  touch({ from, to })
   emit("move", to)
   return true
 end
 
 --- Subscribe to changes. `fn(event, n)` runs after each mutation (event is
---- "set", "clear", "clear_all", "move" or "reload"). Returns an id for
---- `off()`.
+--- "set", "clear", "clear_all", "move", "reload", or "merge": changes of the data
+--- file from elsewhere were taken over). Returns an id for `off()`.
 ---@param fn fun(event: string, n: integer|nil)
 ---@return integer id
 function M.on_change(fn)
@@ -799,6 +870,7 @@ function M.reset()
   S.dirty = false
   S.gen = S.gen + 1
   S.listeners, S.reported = {}, {}
+  S.seen, S.changed = {}, {}
 end
 
 return M
