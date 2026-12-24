@@ -16,8 +16,17 @@ local api = vim.api
 
 ---@param keys string
 local function feed(keys)
-  -- A refused swap raises E1513 inside the fed keys: that is the point, not a failure.
-  pcall(api.nvim_feedkeys, api.nvim_replace_termcodes(keys, true, false, true), "xt", false)
+  api.nvim_feedkeys(vim.keycode(keys), "xt", false)
+end
+
+---Press `keys` that must be refused with exactly the error `code`. `vim.fn.feedkeys` raises the error here instead of
+---writing it to `:messages`; no error, or another one, fails the case.
+---@param keys string
+---@param code string  e.g. "E1513"
+local function feed_refused(keys, code)
+  local ok, err = pcall(vim.fn.feedkeys, vim.keycode(keys), "xt")
+  assert.is_false(ok, keys .. " was not refused")
+  assert.truthy(tostring(err):find("^Vim[^:]*:" .. code .. ":"), keys .. ": " .. tostring(err))
 end
 
 local function close_floats()
@@ -76,7 +85,7 @@ describe("kit floats are winfixbuf", function()
     assert.equals("area", surf:state().focus, "the focus is on the select row, in Normal mode")
     assert.is_true(vim.wo[surf.winid].winfixbuf)
     assert.is_true(#vim.fn.getjumplist(surf.winid)[1] >= 2, "the float inherited a jumplist")
-    feed("<C-o>")
+    feed_refused("<C-o>", "E1513")
     assert.is_true(api.nvim_buf_is_valid(surf.bufnr), "the sheet's buffer is still there")
     assert.equals(surf.bufnr, api.nvim_win_get_buf(surf.winid))
     assert.not_equals(jumped_to, api.nvim_win_get_buf(surf.winid))
@@ -99,8 +108,8 @@ describe("kit floats are winfixbuf", function()
     })
     feed("<Down>")
     assert.is_false(vim.bo[surf.bufnr].modifiable, "the focus is on the button row")
-    feed("<C-o>")
-    feed("<C-^>")
+    feed_refused("<C-o>", "E1513")
+    feed_refused("<C-^>", "E1513")
     assert.is_true(api.nvim_buf_is_valid(surf.bufnr), "the prompt's buffer is still there")
     assert.equals(surf.bufnr, api.nvim_win_get_buf(surf.winid))
     feed("<Esc>")
@@ -117,7 +126,7 @@ describe("kit floats are winfixbuf", function()
         answered = v
       end,
     })
-    feed("<C-o>")
+    feed_refused("<C-o>", "E1513")
     assert.is_true(api.nvim_buf_is_valid(surf.bufnr))
     assert.equals(surf.bufnr, api.nvim_win_get_buf(surf.winid))
     feed("<Esc>")

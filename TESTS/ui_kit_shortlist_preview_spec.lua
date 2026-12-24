@@ -21,6 +21,16 @@ local function press(key)
   vim.api.nvim_feedkeys(vim.keycode(key), "mx", false)
 end
 
+---Press `keys` that must be refused with exactly the error `code`. `vim.fn.feedkeys` raises the error here instead of
+---writing it to `:messages`; no error, or another one, fails the case.
+---@param keys string
+---@param code string  e.g. "E21"
+local function press_refused(keys, code)
+  local ok, err = pcall(vim.fn.feedkeys, vim.keycode(keys), "mx")
+  assert.is_false(ok, keys .. " was not refused")
+  assert.truthy(tostring(err):find("^Vim[^:]*:" .. code .. ":"), keys .. ": " .. tostring(err))
+end
+
 ---@param win integer
 ---@return integer
 local function topline(win)
@@ -349,8 +359,8 @@ describe("ui.kit.shortlist: the preview pane", function()
       assert.equals("line 5\n", vim.fn.getreg('"'), "yank copies the line")
 
       local before = vim.api.nvim_buf_get_lines(h.preview.bufnr, 0, -1, false)
-      pcall(vim.api.nvim_feedkeys, vim.keycode("dd"), "mx", false)
-      pcall(vim.api.nvim_feedkeys, vim.keycode("ihello<Esc>"), "mx", false)
+      press_refused("dd", "E21")
+      press_refused("ihello<Esc>", "E21")
       assert.same(
         before,
         vim.api.nvim_buf_get_lines(h.preview.bufnr, 0, -1, false),
