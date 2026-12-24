@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Tabline: dragging a tab in a buffer with its own `<LeftDrag>`/`<LeftRelease>` mapping no longer deletes the global mapping of the same key.
 - Statusline module `undo_depth`: with one statusline per window (`laststatus=2`) every window shows the undo depth of its own buffer, not that of the current one.
 - Statusline: the file segment shows `/` for the root directory (`nvim /`) instead of failing (blank, with a warning).
 - Statusline variant `blocks`: the mode segment no longer fails (blank, with a warning) in a mode its table has no name for, such as `d<C-v>` or the overstrike of the command line.
