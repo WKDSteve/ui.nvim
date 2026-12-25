@@ -721,6 +721,9 @@ describe("ui.kit (ported from ui.kit's TESTS/ui_kit_spec.lua)", function()
     chooser.move(1) -- alpha -> beta
     eq(chooser.current_index(), 2, "move advances selection")
     chooser.submit()
+    wait_for(function()
+      return picked_item ~= nil
+    end)
     eq(picked_item, "beta", "single-select returned the highlighted item")
     eq(picked_idx, 2, "single-select returned its index")
     ok(not chooser.is_open(), "chooser closed after submit")
@@ -744,6 +747,9 @@ describe("ui.kit (ported from ui.kit's TESTS/ui_kit_spec.lua)", function()
     chooser.move(2) -- to line 3
     chooser.toggle() -- mark line 3
     chooser.submit()
+    wait_for(function()
+      return multi_items ~= nil
+    end)
     eq(table.concat(multi_items, ","), "one,three", "multi-select returned marked items in order")
     eq(table.concat(multi_idx, ","), "1,3", "multi-select returned marked indices")
 
@@ -829,6 +835,9 @@ describe("ui.kit (ported from ui.kit's TESTS/ui_kit_spec.lua)", function()
       )
 
       chooser.submit()
+      wait_for(function()
+        return picked ~= nil
+      end)
       eq(picked, rich, "submit() returns the original rich item table, not a stringified copy")
       eq(picked_at, 1, "submit() returns the logical item index")
     end
@@ -865,6 +874,9 @@ describe("ui.kit (ported from ui.kit's TESTS/ui_kit_spec.lua)", function()
       })
       chooser.toggle() -- mark the rich item (currently item 1)
       chooser.submit()
+      wait_for(function()
+        return chosen ~= nil
+      end)
       eq(#chosen, 1, "multi-select: one item marked")
       eq(chosen[1], rich, "multi-select: the marked rich item is returned whole")
     end
