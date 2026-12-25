@@ -98,8 +98,8 @@ config, and replaced the coupling to NvChad and base46 symbol by symbol from the
 until the trigger fires.
 
 `setup()` takes no required options — `{ all = true }` turns on the keymaps
-and the `:UI` command, `setup()` with no argument leaves both off and enables
-nothing but the context menu. See
+and the `:UI` command, `setup()` with no argument turns nothing on (the
+right-click menu is opt-in too: `setup({ menu = {} })`). See
 [Configuration](docs/configuration.md) for the rest, and
 [Requirements](docs/requirements.md) for the one dependency and the optional
 integrations.
