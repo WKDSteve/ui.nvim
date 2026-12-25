@@ -373,8 +373,12 @@ for the same two-step shape used at runtime.
 
 Three keys are read: `theme`, `tabline` and `variant`. An override is merged
 onto a copy; the shipped defaults are not mutated. `theme.theme_toggle` is the
-pair `:UI toggle` swaps. `theme.transparency` is stored but not applied at
-present: switch transparency with `:UI transparency on`.
+pair `:UI toggle` swaps.
+
+`theme.transparency = true` makes `ui.config.setup()` switch transparency on,
+and it stays on across colorscheme changes. `false` or unset (the default)
+changes nothing in the colorscheme; a `setup()` without it after one with it
+switches it off again. `:UI transparency on|off` works either way.
 
 ---
 

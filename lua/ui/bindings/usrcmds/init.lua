@@ -533,7 +533,7 @@ local function ui_status(_args)
 end
 
 ---Switch the active statusline variant and make it render immediately.
----`ui.config.setup()` only assembles a config; `ui.statusline.render.enable()`
+---`ui.config.assemble()` only assembles a config; `ui.statusline.render.enable()`
 ---is the separate step that actually points `vim.o.statusline` at it -- both
 ---are needed for a runtime switch to be visible, not just recorded.
 ---@param name string
@@ -544,7 +544,7 @@ local function switch_variant(name)
     return false
   end
 
-  local ok, assembled = pcall(require("ui.config").setup, { variant = name })
+  local ok, assembled = pcall(require("ui.config").assemble, { variant = name })
   if not ok then
     return false
   end

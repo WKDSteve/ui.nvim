@@ -76,8 +76,9 @@ return {
 ```
 
 This is *not* "which colorscheme to boot into" — this plugin does not apply a
-startup colorscheme. It is only what `:UI toggle` and `:UI transparency` read
-as their defaults. Picking a starting colorscheme is the host's own
+startup colorscheme. `theme_toggle` is the pair `:UI toggle` swaps;
+`transparency = true` makes `ui.config.setup()` switch transparency on (see
+[`ui.config.setup`](#uiconfigsetupuser_opts) below). Picking a starting colorscheme is the host's own
 `init.lua`, the same as any Neovim config (`vim.cmd.colorscheme("name")`).
 
 ### 3. Host wiring
@@ -198,6 +199,15 @@ local config = require("ui.config").setup({
 
 Returns a table with `theme` and `ui` keys.
 
+With `theme.transparency = true` it also switches transparency on, kept across
+colorscheme changes. `false` or unset changes nothing in the colorscheme; a
+later call without it switches off what an earlier call switched on.
+
+### `ui.config.assemble(user_opts?)`
+
+The same assembly without applying anything from it (`theme.transparency`);
+`:UI variant` and `:checkhealth ui` use it.
+
 ### `ui.config.get_variant()`
 
 Returns the name `M.setup()` actually resolved last time it ran — `nil`
@@ -220,6 +230,7 @@ Returns the table `M.setup()` last returned, or `nil` before the first call.
 3. Loads the selected statusline variant, runs its `setup()` if present.
 4. Removes diagnostic virtual-text backgrounds (`ui.highlights.diagnostics`).
 5. Caches the result (`ui.config.last()`) and returns it.
+6. `setup()` only: applies `theme.transparency` when it is `true`.
 
 ## Troubleshooting
 

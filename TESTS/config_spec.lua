@@ -270,3 +270,81 @@ describe("ui.setup", function()
     end)
   end)
 end)
+
+describe("ui.config.setup() and theme.transparency", function()
+  local cfg = require("ui.config")
+  local transparency = require("ui.theme.transparency")
+
+  local function normal_bg()
+    return vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg
+  end
+
+  local function reapply_autocmds()
+    local ok, found = pcall(vim.api.nvim_get_autocmds, { group = "UiTransparencyReapply" })
+    return ok and #found or 0
+  end
+
+  before_each(function()
+    vim.cmd.colorscheme("default")
+    vim.api.nvim_set_hl(0, "Normal", { fg = 0xffffff, bg = 0x123456 })
+  end)
+
+  after_each(function()
+    cfg.setup()
+    transparency.set(false)
+    vim.cmd.colorscheme("default")
+  end)
+
+  it("changes nothing in the colorscheme when false or unset", function()
+    for _, opts in ipairs({ {}, { theme = {} }, { theme = { transparency = false } } }) do
+      local before = normal_bg()
+      cfg.setup(opts)
+      assert.equals(before, normal_bg())
+      assert.is_false(transparency.is_enabled())
+    end
+  end)
+
+  it("leaves a transparency set by hand alone", function()
+    transparency.set(true)
+    cfg.setup({ theme = { transparency = false } })
+    assert.is_true(transparency.is_enabled())
+    assert.is_nil(normal_bg())
+  end)
+
+  it("applies transparency when true", function()
+    cfg.setup({ theme = { transparency = true } })
+    assert.is_true(transparency.is_enabled())
+    assert.is_nil(normal_bg())
+  end)
+
+  it("keeps it across a later colorscheme change", function()
+    cfg.setup({ theme = { transparency = true } })
+    vim.cmd.colorscheme("habamax")
+    assert.is_nil(normal_bg())
+  end)
+
+  it("stacks no second autocmd on a repeated setup()", function()
+    cfg.setup({ theme = { transparency = true } })
+    local count = reapply_autocmds()
+    assert.is_true(count > 0)
+    cfg.setup({ theme = { transparency = true } })
+    assert.equals(count, reapply_autocmds())
+  end)
+
+  it("stops enforcing on a later setup() without it", function()
+    cfg.setup({ theme = { transparency = true } })
+    cfg.setup()
+    assert.is_false(transparency.is_enabled())
+    assert.equals(0x123456, normal_bg())
+    vim.cmd.colorscheme("habamax")
+    assert.is_not_nil(normal_bg())
+  end)
+
+  it("is not applied or reverted by assemble()", function()
+    cfg.assemble({ theme = { transparency = true } })
+    assert.is_false(transparency.is_enabled())
+    cfg.setup({ theme = { transparency = true } })
+    cfg.assemble()
+    assert.is_true(transparency.is_enabled())
+  end)
+end)

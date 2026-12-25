@@ -132,12 +132,39 @@ local function merge(base, override)
   return require("lib.lua.config").deep_merge(base, override)
 end
 
----Setup complete configuration
+--- Whether the transparency now in force was switched on by `M.setup()`. Only then
+--- may a later `M.setup()` switch it off again: one set with `:UI transparency`
+--- is not this function's to revert.
+local _transparency_from_setup = false
+
+--- Apply `theme.transparency` as a `setup()` found it. `false` or unset touches
+--- nothing, unless an earlier `setup()` had switched transparency on.
+--- `ui.theme.transparency` re-applies it after a colorscheme change on its own.
+---@param wanted boolean
+---@return nil
+local function apply_transparency(wanted)
+  if not (wanted or _transparency_from_setup) then
+    return
+  end
+  local ok, err = pcall(function()
+    require("ui.theme.transparency").set(wanted)
+  end)
+  if not ok then
+    notify.warn("[config] Transparency could not be applied: " .. tostring(err))
+    return
+  end
+  _transparency_from_setup = wanted
+end
+
+---Assemble the config and record it as the active one, without applying
+---anything that `M.setup()` applies from it (`theme.transparency`). For the
+---callers that run it at runtime for another reason: `:UI variant` and
+---`:checkhealth ui`.
 ---@param user_opts? table Optional user overrides for theme, plus an
 ---  optional `variant` table to bring your own statusline preset (see
 ---  "Bringing your own variant" above `load_statusline_config`).
 ---@return table
-function M.setup(user_opts)
+function M.assemble(user_opts)
   user_opts = user_opts or {}
 
   for key in pairs(user_opts) do
@@ -215,6 +242,16 @@ function M.setup(user_opts)
   end
 
   _last_config = config
+  return config
+end
+
+---Setup complete configuration: `M.assemble()`, then apply `theme.transparency`
+---when it is `true`.
+---@param user_opts? table See `M.assemble`.
+---@return table
+function M.setup(user_opts)
+  local config = M.assemble(user_opts)
+  apply_transparency(config.theme.transparency == true)
   return config
 end
 

@@ -87,7 +87,7 @@
 --- of this plugin. Was `Ui.Base46`, handed through to base46 via `chadrc`;
 --- step 6 of the roadmap dropped the `theme` field along with base46 itself.
 ---@class Ui.Theme
----@field transparency boolean
+---@field transparency boolean `true`: `ui.config.setup()` switches transparency on; `false` changes nothing
 ---@field theme_toggle string[] # The pair `:UI toggle` swaps between
 
 --- The shipped defaults, aggregated in `ui.config.DEFAULTS`.
