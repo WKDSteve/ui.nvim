@@ -355,6 +355,82 @@ describe("ui.slots.store", function()
       assert.is_truthy(slurp(copies[1]):find("1152921504606846976", 1, true))
     end)
 
+    --- The slots of the data file by number.
+    ---@return table<integer, table>
+    local function on_disk()
+      local out = {}
+      for _, entry in ipairs(vim.json.decode(slurp(store.path())).slots) do
+        out[entry.n] = entry
+      end
+      return out
+    end
+
+    ---@param text string
+    ---@return integer
+    local function said(text)
+      return #vim.tbl_filter(function(m)
+        return m:find(text, 1, true) ~= nil
+      end, messages)
+    end
+
+    --- What the encoder refuses differs between versions of lib.nvim: here it
+    --- is every value that holds the string "REFUSED".
+    ---@param run fun()
+    local function with_refusal(run)
+      local json = require("lib.nvim.json")
+      local encode = json.encode
+      ---@diagnostic disable-next-line: duplicate-set-field
+      json.encode = function(value, opts)
+        if vim.inspect(value):find("REFUSED", 1, true) then
+          return nil, "refused by the spec"
+        end
+        return encode(value, opts)
+      end
+      local ok, err = pcall(run)
+      json.encode = encode
+      assert(ok, err)
+    end
+
+    it("saves the other slots when the encoder refuses one, and says so once", function()
+      with_refusal(function()
+        store.add({ kind = "file", path = "a" })
+        store.add({ kind = "file", path = "b", extra = "REFUSED" })
+        store.add({ kind = "file", path = "c" })
+        assert.is_true(store.flush())
+        drain()
+        local disk = on_disk()
+        assert.equals("a", disk[1] and disk[1].path)
+        assert.is_nil(disk[2])
+        assert.equals("c", disk[3] and disk[3].path)
+        assert.equals(1, said("slot 2 is not saved: refused by the spec"))
+        assert.equals(0, said("could not save the slots"))
+        -- It stays usable here, and gets into the file once it can.
+        assert.equals("b", store.get(2).path)
+        store.update(2, { extra = vim.NIL })
+        assert.is_true(store.flush())
+        assert.equals("b", on_disk()[2].path)
+      end)
+    end)
+
+    it("keeps the entry a refused slot already has in the file", function()
+      with_refusal(function()
+        store.add({ kind = "file", path = "a", line = 3 })
+        store.update(1, { line = 7, extra = "REFUSED" })
+        store.add({ kind = "file", path = "b" })
+        assert.is_true(store.flush())
+        drain()
+        local disk = on_disk()
+        assert.equals(3, disk[1] and disk[1].line)
+        assert.equals("b", disk[2] and disk[2].path)
+        assert.equals(7, store.get(1).line)
+        assert.equals(1, said("slot 1 is not saved, the file keeps its earlier state: "))
+        -- Another slot on that number is no later state of the old one.
+        store.set(1, { kind = "file", path = "z", extra = "REFUSED" })
+        assert.is_true(store.flush())
+        assert.is_nil(on_disk()[1])
+      end)
+    end)
+
     it("keeps the slots dirty and says so when the write fails", function()
       -- A file where the directory should be: mkdir -p cannot succeed.
       local blocker = dir .. "/blocker"

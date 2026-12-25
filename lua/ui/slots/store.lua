@@ -72,6 +72,7 @@ local EXACT_MAX, INTEGER_MAX = 2 ^ 53, 2 ^ 64
 ---@field seen table<integer, Ui.Slots.Slot>  # the slots of the data file as last read or written
 ---@field changed table<integer, true|table>  # numbers changed here since then; a table is the patch of `update()`
 ---@field moved table<integer, integer>  # number given up for another slot -> number instead, during one `set()`
+---@field refused table<integer, true>  # slots the encoder refused, told once
 local S = {
   fixed = {},
   dynamic = {},
@@ -88,6 +89,7 @@ local S = {
   seen = {},
   changed = {},
   moved = {},
+  refused = {},
 }
 
 ---@param msg string
@@ -420,7 +422,7 @@ end
 --- Read the data file of the current scope into `S.dynamic`.
 local function load_file()
   S.dynamic, S.blocked, S.path, S.root = {}, nil, nil, nil
-  S.seen, S.changed, S.moved = {}, {}, {}
+  S.seen, S.changed, S.moved, S.refused = {}, {}, {}, {}
   if not config.get().persist then
     return
   end
@@ -525,9 +527,38 @@ local function merge_file()
   return merged
 end
 
---- The serialisable form of the dynamic slots.
+--- What the file keeps for slot `n` while the encoder refuses it: the entry it
+--- already has, when that is an earlier state of the same slot.
+---@param n integer
+---@param slot table
+---@return table|nil
+local function saved_before(n, slot)
+  local old = S.seen[n]
+  if not old then
+    return nil
+  end
+  for _, field in ipairs({ "kind", "path", "url" }) do
+    if old[field] ~= slot[field] then
+      return nil
+    end
+  end
+  local entry = clean(old, 0)
+  entry.n = n
+  return require("lib.nvim.json").encode(entry) and entry or nil
+end
+
+--- The serialisable form of the dynamic slots. A slot the encoder refuses is
+--- left out and told once: it must not keep the others from being saved.
 ---@return table
+---@return table<integer, true> refused
 local function snapshot()
+  local encode = require("lib.nvim.json").encode
+  local refused = {}
+  for n in pairs(S.refused) do
+    if not S.dynamic[n] then
+      S.refused[n] = nil
+    end
+  end
   local numbers = vim.tbl_keys(S.dynamic)
   table.sort(numbers)
   local list = {}
@@ -541,6 +572,24 @@ local function snapshot()
       end
       -- Nothing is written that the next start would drop.
       if c and read_entry(c) then
+        local encoded, why = encode(c)
+        if encoded then
+          S.refused[n] = nil
+        else
+          refused[n] = true
+          c = saved_before(n, c)
+          if not S.refused[n] then
+            S.refused[n] = true
+            say(
+              ("slot %d is not saved%s: %s"):format(
+                n,
+                c and ", the file keeps its earlier state" or "",
+                tostring(why)
+              ),
+              vim.log.levels.ERROR
+            )
+          end
+        end
         list[#list + 1] = c
       end
     end
@@ -548,7 +597,7 @@ local function snapshot()
   if #lost > 0 then
     say_once("not saved: " .. lost_text(lost))
   end
-  return { format = FORMAT, version = VERSION, root = S.root, slots = list }
+  return { format = FORMAT, version = VERSION, root = S.root, slots = list }, refused
 end
 
 --- Moves with every change of the slots: whoever worked something out from the
@@ -606,7 +655,7 @@ local function save_file()
     end
   end
 
-  local snap = snapshot()
+  local snap, left_out = snapshot()
   local limit = config.get().max_file_kb * 1024
   local encoded, encode_err = require("lib.nvim.json").encode(snap)
   if not encoded then
@@ -630,7 +679,12 @@ local function save_file()
     return false, err, merged
   end
   S.dirty = false
-  S.changed = {}
+  -- A refused slot is still newer here than in the file.
+  local unsaved = {}
+  for n in pairs(left_out) do
+    unsaved[n] = S.changed[n]
+  end
+  S.changed = unsaved
   -- Read back from what was written: that is how the next look at the file sees it.
   S.seen = read_slots(vim.json.decode(encoded), S.path)
   return true, nil, merged
@@ -1025,7 +1079,7 @@ function M.reset()
   S.dirty = false
   S.gen = S.gen + 1
   S.listeners, S.reported = {}, {}
-  S.seen, S.changed, S.moved = {}, {}, {}
+  S.seen, S.changed, S.moved, S.refused = {}, {}, {}, {}
 end
 
 return M

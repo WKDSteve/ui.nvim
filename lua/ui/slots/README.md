@@ -152,6 +152,10 @@ the rest of the session (the file stays as it is, and one message says that a
 change was not saved). Raise `max_file_kb` for a longer
 list. There is no limit on the number of slots in a session.
 
+**A slot that JSON cannot hold** is left out, with one message that names it and
+the reason; the others are saved. When the file has an earlier state of that
+slot, that entry stays.
+
 ## Lua API
 
 `apply(n)`, `add(slot, n)` (without a slot: the current file), `yank(n)`, `clear(n)`, `clear_all()`, `move(from, to)`,
