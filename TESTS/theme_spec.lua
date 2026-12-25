@@ -67,6 +67,18 @@ describe("ui.theme.transparency", function()
     assert.equals(before, vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg)
   end)
 
+  it("set(false) restores a group that is linked to another stripped one", function()
+    vim.api.nvim_set_hl(0, "StatusLineNC", { bg = 0x123456 })
+    vim.api.nvim_set_hl(0, "TabLine", { link = "StatusLineNC" })
+
+    transparency.set(true)
+    transparency.set(false)
+
+    local bg = vim.api.nvim_get_hl(0, { name = "TabLine", link = false }).bg
+    vim.cmd.colorscheme(vim.g.colors_name or "default")
+    assert.equals(0x123456, bg)
+  end)
+
   describe("after a theme change while on", function()
     local GROUPS = { "Normal", "StatusLine", "StatusLineNC", "TabLine", "TabLineFill", "WinBar" }
     local background, colors_name
