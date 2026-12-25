@@ -339,8 +339,8 @@ does not bind anything. Which sister plugin appears is a three-layer opt-out
 (installed, `menu.integrations.<name>`, the plugin's own switch); see
 [`lua/ui/menu/README.md`](../lua/ui/menu/README.md).
 
-Everything else here is opt-in as before: a host that wants everything
-passes `all = true`, which is what the flags exist to make explicit — the
+Everything else here is opt-in as before: a host that wants both the keymaps
+and the `:UI` command passes `all = true`. The two flags exist because the
 keymaps/usrcmds halves are independently useful, and a config that already
 has its own buffer keymaps wants only `usrcmds`.
 
