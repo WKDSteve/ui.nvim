@@ -36,6 +36,11 @@ Per open, top to bottom:
    All and Delete File are **off** by default), **Tools** (terminal, colour
    picker, Unicode table, Git Actions).
 
+Delete File sends the file to the trash after a question (No is focused), which
+also says when the buffer has unsaved changes. Without a trash the file stays and
+a second question asks whether it may go for good: `delete` has to be typed. The
+buffer is closed once the file is gone.
+
 A section with no entry left shows no heading; "Integrations" never appears
 empty. `sections = { file = false }` drops a whole section, `entries = { save =
 false }` one entry, `hints = { save = "<C-s>" }` puts a mapping next to it.
