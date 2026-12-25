@@ -528,9 +528,8 @@ require("ui.config").setup({
 ## Where the values live
 
 [`lua/ui/config/DEFAULTS.lua`](../lua/ui/config/DEFAULTS.lua) aggregates
-everything shipped: the theme block, the statusline variant, the tabline
-config, and a list of module flags (all off; `ui.setup` reads its own
-argument, not this list).
+everything shipped: the theme block, the statusline variant and the tabline
+config. It holds no module switches: `ui.setup` reads only its own argument.
 
 These tables are **not** live configuration — nothing mutates them at
 runtime. `:UI theme` calls `:colorscheme` and reads `vim.g.colors_name` back,
