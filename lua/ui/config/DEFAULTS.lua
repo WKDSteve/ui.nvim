@@ -14,9 +14,8 @@
 ---     `tree_offset_ft`. One shipped config, not a choice of presets like
 ---     `statusline` -- see `ui.config.tabline`'s own doc comment.
 ---
---- `modules` is the on/off list `ui.setup(opts)` walks. It is here rather than
---- inline in `init.lua` so that "what does this plugin turn on" has the same
---- answer whether you read the code or the defaults.
+--- `modules` records that nothing is on by default; `ui.setup(opts)` does not
+--- read it.
 ---
 --- These tables are **not** the live configuration, unlike the sibling plugin's
 --- registry: nothing mutates them at runtime. `:UI theme` calls `:colorscheme`
@@ -38,8 +37,8 @@ return {
   ---@type Ui.Tabline.Config
   tabline = require("ui.config.tabline"),
 
-  --- What `ui.setup(opts)` enables. `all = true` is the shorthand the host
-  --- uses; the individual flags exist so one half can be left out.
+  --- The shipped state of the module flags of `ui.setup(opts)`: all off. `setup`
+  --- reads its argument, not this table.
   modules = {
     all = false,
     keymaps = false,

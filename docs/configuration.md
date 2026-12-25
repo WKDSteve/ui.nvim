@@ -28,7 +28,7 @@ did.
 
 ```lua
 require("ui").setup({
-  all = true,      -- shorthand for every flag below
+  all = true,      -- shorthand for keymaps and usrcmds; the rest is asked for by name
   keymaps = true,  -- buffer/tab navigation and tabline mappings
   usrcmds = true,  -- the :UI command and theme management
   menu = false,    -- opt out of ui.contextmenu's renderer/trigger; a TABLE instead configures
@@ -357,7 +357,7 @@ each renderer's own `enable()`:
 -- Anywhere in your own startup, once (this is the reference host's own
 -- shape, config/ui_statusline/init.lua -- adapt names, not structure):
 local ok, assembled = pcall(require("ui.config").setup, {
-  theme = { theme_toggle = { "rosepine", "tokyonight" }, transparency = true },
+  theme = { theme_toggle = { "rosepine", "tokyonight" } },
 })
 if ok then
   require("ui.statusline.render").enable(assembled.ui.statusline)
@@ -371,9 +371,10 @@ separate step that actually points those options at this plugin's own
 renderers -- see [`:UI variant`'s own implementation](../lua/ui/bindings/usrcmds/init.lua)
 for the same two-step shape used at runtime.
 
-`theme` is the only overridable block at setup time (see the `theme_toggle`/
-`transparency` fields in the example above). An override is merged onto a
-copy; the shipped defaults are not mutated.
+Three keys are read: `theme`, `tabline` and `variant`. An override is merged
+onto a copy; the shipped defaults are not mutated. `theme.theme_toggle` is the
+pair `:UI toggle` swaps. `theme.transparency` is stored but not applied at
+present: switch transparency with `:UI transparency on`.
 
 ---
 
@@ -523,8 +524,9 @@ require("ui.config").setup({
 ## Where the values live
 
 [`lua/ui/config/DEFAULTS.lua`](../lua/ui/config/DEFAULTS.lua) aggregates
-everything shipped: the theme block, the statusline variant, and the module
-flags `ui.setup` walks.
+everything shipped: the theme block, the statusline variant, the tabline
+config, and a list of module flags (all off; `ui.setup` reads its own
+argument, not this list).
 
 These tables are **not** live configuration — nothing mutates them at
 runtime. `:UI theme` calls `:colorscheme` and reads `vim.g.colors_name` back,
