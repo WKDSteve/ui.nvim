@@ -447,7 +447,7 @@ ordering invariant re-establishes it from a handler -- by writing
 >vim
     :checkhealth ui
 <
-Eight sections: dependencies (lib.nvim required; NvChad presence reported as
+Twelve sections: dependencies (lib.nvim required; NvChad presence reported as
 information, not a dependency check, since step 4; `nvchad.tabufline` gone
 from this list entirely at step 5, `base46`/`base46.themes` gone the same way
 at step 6), this plugin's own statusline render entrypoint (resolves?
@@ -456,7 +456,8 @@ render entrypoint (same shape, one option later), the assembled
 configuration, which submodules `setup()` turned on (buffer/tab navigation
 included, under `keymaps`), the soft dependencies each statusline segment
 needs, whether `ui.winbar` resolves for a content plugin to contribute its
-breadcrumb line to, and which optional integrations currently resolve.
+breadcrumb line to, the sticky context, the screenkey HUD, the slots, the
+module options, and which optional integrations currently resolve.
 
 That last section lists the foreign modules this plugin probes (see
 `ui.util.soft_require`). A missing one is never an error -- standalone is
