@@ -137,7 +137,8 @@ the long form of each row.
 
                                                           *:UI-transparency*
 :UI transparency [on|off]
-    Toggle background transparency, or set it.
+    Toggle background transparency, or set it. To have it on from the start,
+    pass `theme = { transparency = true }` to `require("ui.config").setup()`.
 
                                                              *:UI-screenkey*
 :UI screenkey [on|off]
