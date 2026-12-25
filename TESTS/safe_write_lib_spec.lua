@@ -1,8 +1,7 @@
 -- See TESTS/config_spec.lua for what these suppressions cover and why.
 ---@diagnostic disable: need-check-nil, undefined-field, discard-returns
 
---- `ui.util.safe_write` hands the write to lib.nvim, and still keeps the file
---- whole with a lib.nvim that only knows the rename.
+--- `ui.util.safe_write` hands the write to lib.nvim and writes nothing itself.
 
 local safe_write = require("ui.util.safe_write")
 
@@ -52,20 +51,22 @@ describe("ui.util.safe_write and lib.nvim", function()
     assert.same({ "old" }, vim.fn.readfile(path))
   end)
 
-  it("keeps the hard links with a lib.nvim that only renames", function()
+  it("writes nothing itself when lib.nvim only renames or refuses", function()
     module(IN_PLACE, nil)
-    module(ATOMIC, function(target, text)
-      vim.fn.writefile(vim.split(text, "\n"), target .. ".tmp", "b")
-      return uv.fs_rename(target .. ".tmp", target) and true or false
+    module(ATOMIC, function()
+      return false, "rename failed: EPERM"
     end)
-    assert.is_true((safe_write(path, "new\n")))
-    assert.same({ "new" }, vim.fn.readfile(path))
-    local other = dir .. "/second.json"
-    if not uv.fs_link(path, other) then
-      print("n/a  this file system has no hard links")
-      return
-    end
-    assert.is_true((safe_write(path, "newer\n")))
-    assert.same({ "newer" }, vim.fn.readfile(other))
+    local ok, err = safe_write(path, "new\n")
+    assert.is_false(ok)
+    assert.equals("rename failed: EPERM", err)
+    assert.same({ "old" }, vim.fn.readfile(path))
+  end)
+
+  it("returns a failure without lib.nvim, and leaves the file", function()
+    module(ATOMIC, nil)
+    local ok, err = safe_write(path, "new\n")
+    assert.is_false(ok)
+    assert.is_truthy(err:find("lib.nvim", 1, true))
+    assert.same({ "old" }, vim.fn.readfile(path))
   end)
 end)

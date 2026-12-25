@@ -5,9 +5,8 @@
 --- default location, how it validates a decoded table -- is a parameter of
 --- `new`; the rest is written once here.
 ---
---- Self-contained on purpose: `vim.json`, `vim.fn` and `ui.util.safe_write`, which
---- does without `lib.nvim` where it is missing. A write that fails (a full disk)
---- leaves the old file.
+--- It needs `vim.json`, `vim.fn` and `ui.util.safe_write` (lib.nvim's atomic
+--- write). A write that fails (a full disk) leaves the old file.
 ---
 --- A missing, unreadable or malformed file reads as "nothing saved" and never
 --- raises (this runs during startup). `write`/`remove` only touch a path that is

@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Neovim | **0.11+** |
-| [lib.nvim](https://github.com/WKDSteve/lib.nvim) | required; commit `863952e` or newer recommended (older: a float title with control characters is drawn raw instead of spelled out); the slot bar (`ui.slots`) needs `5c7720b5` or newer |
+| [lib.nvim](https://github.com/WKDSteve/lib.nvim) | required; commit `bcea7f5c` or newer. An older one has no `fs.write.in_place`: the slots and state files are then saved by a rename alone, which gives a hard-linked file a second copy, gets past write protection and fails while another program holds the file open (`:checkhealth ui` reports the missing module) |
 
 [NvChad](https://github.com/NvChad/NvChad) is **not** required, and is not
 even installed any more in the reference host this plugin was extracted

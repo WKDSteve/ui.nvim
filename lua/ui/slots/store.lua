@@ -31,7 +31,7 @@
 --- deleted, and where both sides changed the same slot the later write wins.
 ---
 --- Writes are batched over `save_delay_ms`, go through `ui.util.safe_write`
---- (temp file, then rename; in place where a rename will not do), and `flush()`
+--- (lib.nvim: temp file, then rename; in place where a rename will not do), and `flush()`
 --- runs on `VimLeavePre` (wired by `ui.slots`) and before the scope changes. A failed write is reported and
 --- the slots stay dirty, so the next change tries again; nothing here claims
 --- "saved" before the write succeeded.

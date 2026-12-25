@@ -84,6 +84,8 @@ local function check_dependencies()
     "lib.nvim.bindings.usercmd",
     "lib.nvim.buf_win_tab.move_buffer_to_tab",
     "lib.nvim.debounce.buffer",
+    -- the write behind the slots and state files; older: rename only
+    "lib.nvim.fs.write.in_place",
     "lib.nvim.notify",
     "lib.nvim.ui.hl",
   }

@@ -70,6 +70,18 @@ describe("ui.health", function()
     assert.is_true(has(capture(), "ok", "lib.nvim is available"))
   end)
 
+  it("reports a lib.nvim whose atomic write only renames", function()
+    local name = "lib.nvim.fs.write.in_place"
+    local loaded, preload = package.loaded[name], package.preload[name]
+    package.loaded[name] = nil
+    package.preload[name] = function()
+      error("not installed")
+    end
+    local calls = capture()
+    package.loaded[name], package.preload[name] = loaded, preload
+    assert.is_true(has(calls, "error", name))
+  end)
+
   it("reports a missing NvChad as information, not an error", function()
     -- Step 4: this plugin's own code no longer needs nvconfig/nvchad.stl.utils
     -- at all -- reporting their absence as a fatal error would now be a lie.

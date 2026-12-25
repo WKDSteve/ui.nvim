@@ -63,7 +63,7 @@ config, and replaced the coupling to NvChad and base46 symbol by symbol from the
 >
 > All of the above are soft: without them everything else works unchanged.
 > [lib.nvim](https://github.com/WKDSteve/lib.nvim) is the one real
-> dependency (commit `863952e` or newer recommended) — see
+> dependency (commit `bcea7f5c` or newer) — see
 > [Requirements](docs/requirements.md).
 >
 > The traffic also runs the other way, at far greater scale: `ui.kit` (float
