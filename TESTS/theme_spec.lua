@@ -67,6 +67,59 @@ describe("ui.theme.transparency", function()
     assert.equals(before, vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg)
   end)
 
+  describe("after a theme change while on", function()
+    local GROUPS = { "Normal", "StatusLine", "StatusLineNC", "TabLine", "TabLineFill", "WinBar" }
+    local background, colors_name
+
+    local function backgrounds()
+      local out = {}
+      for _, group in ipairs(GROUPS) do
+        out[group] = vim.api.nvim_get_hl(0, { name = group, link = false }).bg
+      end
+      return out
+    end
+
+    before_each(function()
+      background, colors_name = vim.o.background, vim.g.colors_name
+    end)
+
+    after_each(function()
+      transparency.set(false)
+      vim.o.background = background
+      vim.cmd.colorscheme(colors_name or "default")
+    end)
+
+    -- `:set background` fires ColorScheme and then OptionSet: two re-applies, the
+    -- second on groups that are stripped already.
+    it("set(false) restores the background's own colors after :set background", function()
+      vim.cmd.colorscheme("retrobox")
+      vim.o.background = "light"
+      local light = backgrounds()
+      vim.o.background = "dark"
+      assert.is_not_nil(light.Normal)
+      assert.is_false(light.Normal == backgrounds().Normal)
+
+      transparency.set(true)
+      vim.o.background = "light"
+      assert.same({}, backgrounds())
+
+      transparency.set(false)
+      assert.same(light, backgrounds())
+    end)
+
+    it("set(false) brings back no bg that the new theme does not have", function()
+      vim.cmd.colorscheme("default")
+      assert.is_not_nil(backgrounds().WinBar)
+      transparency.set(true)
+      vim.cmd.colorscheme("retrobox")
+      transparency.set(false)
+      local restored = backgrounds()
+      vim.cmd.colorscheme("retrobox")
+      assert.same(backgrounds(), restored)
+      assert.is_nil(restored.WinBar)
+    end)
+  end)
+
   it("set() is a no-op when already in the requested state", function()
     assert.has_no.errors(function()
       transparency.set(false)
