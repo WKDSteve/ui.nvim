@@ -28,7 +28,7 @@
 --- what those modules are called under `bindings/`. They were `mappings` and
 --- `usrcmd` before the extraction, when the directories were.
 ---@class Ui.Modules
----@field all? boolean # Shorthand for every flag below
+---@field all? boolean # Shorthand for `keymaps` and `usrcmds`; every other flag is asked for by name
 ---@field keymaps? boolean|Ui.Keymaps.Keys # turns the keymaps submodule on; `true` (or omitted, under `all`) for every default, a table to remap/drop individual actions -- see `Ui.Keymaps.Keys`
 ---@field usrcmds? boolean # The `:UI` command and theme management
 ---@field notify? boolean|Ui.Notify.Opts # explicit-only (not under `all`): `vim.notify` as `ui.notify`'s toasts with a history; `true` for the shipped tunables, a table to override them

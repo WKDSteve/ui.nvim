@@ -93,13 +93,17 @@ Nothing is on by default -- the two halves are independently useful, so the
 flags are explicit: >lua
     require("ui").setup({ usrcmds = true })  -- commands only, no keymaps
 <
-    all       (boolean) shorthand for every flag below
-    keymaps   (boolean) buffer/tab navigation and tabline mappings
+    all       (boolean) shorthand for `keymaps` and `usrcmds`
+    keymaps   (boolean|table) buffer/tab navigation and tabline mappings
     usrcmds   (boolean) the :UI command and theme management
+
+The other options (`menu`, `context`/`sticky`, `notify`, `vim_ui`, `slots`,
+`tasks`, `toast`) are asked for by name; `all` does not switch them on. See
+docs/configuration.md.
 
 Theme overrides go to `ui.config.setup`, not here: >lua
     require("ui.config").setup({
-      theme = { theme_toggle = { "rosepine", "tokyonight" }, transparency = true },
+      theme = { theme_toggle = { "rosepine", "tokyonight" } },
     })
 <
 ==============================================================================
@@ -311,6 +315,8 @@ Registered by `ui.setup({ keymaps = true })`.
                    first; {count} > 1 closes immediately, unflashed
     <leader>bq     close every listed buffer in the current tab -- all
                    flash together first, then close as one batch
+    <leader>bp     pin or unpin the current buffer's tab
+    <leader>bu     reopen the most recently closed tab
 
     <leader>tr     move the current buffer right in the tabline
     <leader>tl     move it left
@@ -318,7 +324,13 @@ Registered by `ui.setup({ keymaps = true })`.
 
     <leader>ut     toggle between the two themes in theme.theme_toggle
     <leader>uP     open the visual theme picker (live preview)
+    <M-p>,         toggle the sticky code context
+    <leader>us
 
+A `keymaps` table renames or drops single actions, by name (docs/BINDINGS.md):
+>lua
+    require("ui").setup({ keymaps = { next = "<C-Right>", close = false } })
+<
 Every one is wrapped: a failure notifies and returns rather than raising,
 because these sit on keys pressed constantly and a traceback out of <Tab>
 makes the editor feel broken.
