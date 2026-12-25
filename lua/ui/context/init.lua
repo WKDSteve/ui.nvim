@@ -442,6 +442,11 @@ cfg = store.get()
 ---@type boolean
 local save_failed = false
 
+--- The last `setup()` could not read the state file. What it holds is not in
+--- `overrides` then, and has to be taken over before the file is written.
+---@type boolean
+local saved_unread = false
+
 --- Per window: the float and what it currently shows.
 ---@type table<integer, { win: integer, buf: integer, key: string }>
 local floats = {}
@@ -1692,6 +1697,41 @@ end
 -- ---------------------------------------------------------------- lifecycle
 
 ---@internal
+---Hand `overrides` to the store as the `commands` layer (nil when empty).
+---@return nil
+local function push_overrides()
+  if next(overrides) == nil then
+    store.layer("commands", nil)
+    return
+  end
+  store.layer("commands", {
+    headings = overrides.max_level and { max_level = overrides.max_level } or nil,
+    max_lines = overrides.lines,
+  })
+end
+
+---@internal
+---Read the state file `setup()` could not read again, and put what it holds
+---below what was set since. Without this the next save would drop it.
+---@param path string
+---@return string|nil err  it still cannot be read, so it must not be written
+local function take_over_saved(path)
+  local saved, err = state.read(path)
+  if err then
+    return ("%s cannot be read and is left as it is: %s"):format(path, err)
+  end
+  saved_unread = false
+  if saved then
+    overrides.max_level = overrides.max_level or saved.max_level
+    if saved.lines then
+      overrides.lines = vim.tbl_extend("keep", overrides.lines or {}, saved.lines)
+    end
+    push_overrides()
+  end
+  return nil
+end
+
+---@internal
 ---Write `overrides` to the state file, or delete the file once nothing is
 ---overridden. Does nothing unless `persist` is on. A failure is a warning, never
 ---an error: the value is set for this session either way.
@@ -1703,9 +1743,14 @@ local function persist_overrides()
   local path = M.state_path()
   local ok, err, backup
   if next(overrides) == nil then
+    -- a reset: nothing in the file is wanted any more, read or not
+    saved_unread = false
     ok, err, backup = state.remove(path)
   else
-    ok, err, backup = state.write(path, overrides)
+    err = saved_unread and take_over_saved(path) or nil
+    if not err then
+      ok, err, backup = state.write(path, overrides)
+    end
   end
   save_failed = not ok
   if backup then
@@ -1732,20 +1777,6 @@ local function redraw()
   end
 end
 
----@internal
----Hand `overrides` to the store as the `commands` layer (nil when empty).
----@return nil
-local function push_overrides()
-  if next(overrides) == nil then
-    store.layer("commands", nil)
-    return
-  end
-  store.layer("commands", {
-    headings = overrides.max_level and { max_level = overrides.max_level } or nil,
-    max_lines = overrides.lines,
-  })
-end
-
 ---Set the tunables. Safe before or after `enable()`. Every call starts from the
 ---shipped defaults: an option an earlier call set and this one leaves out is
 ---back at its default. An unknown key or a value of the wrong type is reported
@@ -1768,7 +1799,8 @@ function M.setup(opts)
   store.setup(opts)
   if cfg.persist and (opts.persist ~= nil or opts.state_file ~= nil) then
     save_failed = false
-    local saved = state.read(M.state_path())
+    local saved, unread = state.read(M.state_path())
+    saved_unread = unread ~= nil
     if saved then
       overrides = saved
     end
