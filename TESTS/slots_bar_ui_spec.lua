@@ -16,6 +16,9 @@
 ---@type integer|nil
 local chan
 
+local child_waits =
+  dofile(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)) .. "/child_waits.lua")
+
 ---@param rel string
 ---@return string
 local function root_of(rel)
@@ -274,7 +277,7 @@ describe("the slot bar in a real Neovim", function()
     assert.equals("slot 2", lua([[return _G.RIGHT.title]]))
     assert.equals(0, lua([[return _G.RIGHT.menu]]), "ui.menu stayed out of it")
     assert.is_false(bar().current_is_bar)
-    assert.is_false(vim.rpcrequest(chan, "nvim_get_mode").blocking, "no native popup menu")
+    assert.is_false(child_waits(chan), "no native popup menu")
   end)
 
   it("a right click needs no ui.menu: the native popup menu stays shut", function()
@@ -283,7 +286,7 @@ describe("the slot bar in a real Neovim", function()
     expect(function()
       return lua([[return _G.RIGHT.select]]) == 1
     end, "the slot menu of the bar opened")
-    assert.is_false(vim.rpcrequest(chan, "nvim_get_mode").blocking, "no native popup menu")
+    assert.is_false(child_waits(chan), "no native popup menu")
     assert.is_false(bar().current_is_bar)
   end)
 
