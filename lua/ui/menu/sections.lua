@@ -177,24 +177,125 @@ local function delete_all()
   })
 end
 
+--- Take the buffer of a deleted file away. One that was written to while the trash program ran stays: `:w` brings the
+--- file back.
+---@param buf integer
+---@param tick integer  its changedtick when the deletion was agreed to
+---@param said string
+local function close_deleted(buf, tick, said)
+  if not vim.api.nvim_buf_is_valid(buf) then
+    notify.info(said)
+  elseif vim.api.nvim_buf_get_changedtick(buf) ~= tick then
+    notify.warn(said .. "; buffer kept open: it was edited during the delete")
+  else
+    local ok, err = pcall(vim.cmd.bdelete, { args = { buf }, bang = true })
+    if ok then
+      notify.info(said)
+    else
+      notify.warn(said .. "; buffer could not be closed: " .. tostring(err))
+    end
+  end
+end
+
+--- Send the file to the trash. Never deleted for good without a question of its own that says so.
 local function delete_file()
-  local filepath = vim.api.nvim_buf_get_name(0)
+  local buf = vim.api.nvim_get_current_buf()
+  local filepath = vim.api.nvim_buf_get_name(buf)
   if filepath == "" then
     notify.warn("Buffer has no associated file")
     return
   end
+  local trash = require("lib.nvim.fs.trash")
+  local dialog = require("lib.nvim.ui.dialog")
   local filename = vim.fn.fnamemodify(filepath, ":t")
-  require("ui.kit").confirm({
-    question = string.format('Delete file "%s"?', filename),
+  local id = trash.identity(filepath)
+  if not id or id.type == "directory" then
+    notify.warn("There is no file to delete: " .. filename)
+    return
+  end
+
+  --- What the question is about, and what would be lost with it.
+  ---@param lines string[]
+  ---@param question string
+  ---@return string
+  local function ask_text(lines, question)
+    if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].modified then
+      lines[#lines + 1] = "The buffer has unsaved changes, they are lost."
+    end
+    lines[#lines + 1] = question
+    return table.concat(lines, "\n")
+  end
+
+  ---@return integer
+  local function tick_now()
+    return vim.api.nvim_buf_is_valid(buf) and vim.api.nvim_buf_get_changedtick(buf) or 0
+  end
+
+  ---@param err string|nil
+  ---@param result Lib.Fs.Trash.Result|nil
+  local function without_trash(err, result)
+    local why = result and result.no_trash
+    -- Gone, replaced or written to meanwhile, or the program may be at it still: nothing to ask about. A link is only
+    -- deleted for good where the trash itself said that it has none for it.
+    if
+      (result and result.late)
+      or not trash.is_same(filepath, id)
+      or not (why or id.type == "file")
+    then
+      notify.error(("Failed to delete file: %s (%s)"):format(filename, err or "unknown error"))
+      return
+    end
+    if #vim.api.nvim_list_uis() == 0 then
+      notify.error(("Failed to delete file: %s (%s)"):format(filename, err or "unknown error"))
+      return
+    end
+    dialog.typed(
+      ask_text({
+        filename,
+        "It could not be sent to the trash: " .. (err or "unknown error"),
+        "Still in place.",
+      }, "Delete for good? This cannot be undone."),
+      "delete",
+      function(yes)
+        if not yes then
+          return
+        end
+        local tick = tick_now()
+        trash.for_good(filepath, why or "put back", id, function(gone)
+          if gone.ok then
+            close_deleted(buf, tick, "File permanently deleted: " .. filename)
+          else
+            notify.error(
+              ("Failed to delete file: %s (%s)"):format(filename, gone.err or "unknown error")
+            )
+          end
+        end)
+      end
+    )
+  end
+
+  dialog.confirm({
+    title = " Trash ",
+    question = ask_text({ filename }, "Send to trash?"),
+    default = 2,
     on_answer = function(yes)
       if not yes then
         return
       end
-      if vim.fn.delete(filepath) == 0 then
-        vim.cmd("bdelete!")
-        notify.info("File deleted: " .. filename)
-      else
-        notify.error("Failed to delete file: " .. filename)
+      if not trash.is_same(filepath, id) then
+        notify.error("Not deleted, the file has changed since the question: " .. filename)
+        return
+      end
+      local tick = tick_now()
+      local started, start_err = pcall(trash.trash, filepath, function(ok, err, result)
+        if ok then
+          close_deleted(buf, tick, "File sent to trash: " .. filename)
+        else
+          without_trash(err, result)
+        end
+      end)
+      if not started then
+        without_trash(tostring(start_err))
       end
     end,
   })
