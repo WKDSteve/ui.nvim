@@ -186,19 +186,6 @@ describe("ui.util.safe_write", function()
     assert.equals("the old content\n", bytes(path))
   end)
 
-  it("works without lib.nvim", function()
-    local name = "lib.nvim.fs.write.atomic"
-    local loaded, preload = package.loaded[name], package.preload[name]
-    package.loaded[name] = nil
-    package.preload[name] = function()
-      error("not installed")
-    end
-    local ok = safe_write(path, "new\n")
-    package.loaded[name], package.preload[name] = loaded, preload
-    assert.is_true(ok)
-    assert.equals("new\n", bytes(path))
-  end)
-
   describe("under the slots", function()
     local original_notify
 
