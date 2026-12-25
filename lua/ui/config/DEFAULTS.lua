@@ -14,9 +14,6 @@
 ---     `tree_offset_ft`. One shipped config, not a choice of presets like
 ---     `statusline` -- see `ui.config.tabline`'s own doc comment.
 ---
---- `modules` records that nothing is on by default; `ui.setup(opts)` does not
---- read it.
----
 --- These tables are **not** the live configuration, unlike the sibling plugin's
 --- registry: nothing mutates them at runtime. `:UI theme` calls `:colorscheme`
 --- and reads `vim.g.colors_name` back, not through here — which is also why
@@ -36,14 +33,4 @@ return {
 
   ---@type Ui.Tabline.Config
   tabline = require("ui.config.tabline"),
-
-  --- The shipped state of the module flags of `ui.setup(opts)`: all off. `setup`
-  --- reads its argument, not this table.
-  modules = {
-    all = false,
-    keymaps = false,
-    usrcmds = false,
-    context = false,
-    notify = false,
-  },
 }
