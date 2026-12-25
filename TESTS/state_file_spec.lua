@@ -76,6 +76,68 @@ describe("ui.util.state_file", function()
     assert.same({ a = 2 }, file.read(default))
   end)
 
+  describe("with something else at its default location", function()
+    ---@param text string
+    local function put(text)
+      local fd = assert(io.open(default, "wb"))
+      fd:write(text)
+      fd:close()
+    end
+    ---@param path string
+    ---@return string
+    local function bytes(path)
+      local fd = assert(io.open(path, "rb"))
+      local text = fd:read("*a")
+      fd:close()
+      return text
+    end
+
+    it("keeps every version of it, on a write and on a removal", function()
+      put("{ first")
+      local ok, err, backup = file.write(default, { a = 1 })
+      assert.is_true(ok, err)
+      assert.equals(default .. ".corrupt", backup)
+      put('{"other": 1}')
+      ok, err, backup = file.write(default, { a = 2 })
+      assert.is_true(ok, err)
+      assert.equals(default .. ".corrupt.2", backup)
+      put("{ third")
+      ok, err, backup = file.remove(default)
+      assert.is_true(ok, err)
+      assert.equals(default .. ".corrupt.3", backup)
+      assert.equals("{ first", bytes(default .. ".corrupt"))
+      assert.equals('{"other": 1}', bytes(default .. ".corrupt.2"))
+      assert.equals("{ third", bytes(default .. ".corrupt.3"))
+      assert.is_nil(vim.uv.fs_stat(default))
+    end)
+
+    it("makes no copy of a state file or an empty one", function()
+      assert.is_true(file.write(default, { a = 1 }))
+      local _, _, backup = file.write(default, { a = 2 })
+      assert.is_nil(backup)
+      put(" ")
+      _, _, backup = file.write(default, { a = 3 })
+      assert.is_nil(backup)
+      assert.is_nil(vim.uv.fs_stat(default .. ".corrupt"))
+    end)
+
+    it("neither replaces nor deletes it without a copy", function()
+      local saved = package.loaded["lib.nvim.fs.may_replace"]
+      package.loaded["lib.nvim.fs.may_replace"] = function()
+        return false, nil, "ENOSPC"
+      end
+      put("{ no room for a copy")
+      local ok, err = file.write(default, { a = 1 })
+      local removed, remove_err = file.remove(default)
+      package.loaded["lib.nvim.fs.may_replace"] = saved
+      assert.is_false(ok)
+      assert.is_truthy(err:find("ENOSPC", 1, true))
+      assert.is_false(removed)
+      assert.is_truthy(remove_err:find("ENOSPC", 1, true))
+      assert.equals("{ no room for a copy", bytes(default))
+    end)
+  end)
+
   it("is the one implementation behind both state modules", function()
     for _, rel in ipairs({ "lua/ui/context/state.lua", "lua/ui/statusline/state.lua" }) do
       local path = vim.api.nvim_get_runtime_file(rel, false)[1]

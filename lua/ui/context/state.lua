@@ -115,7 +115,7 @@ end
 
 ---@param path string
 ---@param saved Ui.Context.Saved
----@return boolean ok, string|nil err
+---@return boolean ok, string|nil err, string|nil backup # the copy of a broken file that was there
 function M.write(path, saved)
   return file.write(path, saved)
 end
@@ -123,7 +123,7 @@ end
 ---Delete the file. A file that is not there is not an error; one that is not a
 ---state file of this module is left alone.
 ---@param path string
----@return boolean ok, string|nil err
+---@return boolean ok, string|nil err, string|nil backup # the copy of a broken file that was there
 function M.remove(path)
   return file.remove(path)
 end

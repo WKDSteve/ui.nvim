@@ -1701,13 +1701,19 @@ local function persist_overrides()
     return
   end
   local path = M.state_path()
-  local ok, err
+  local ok, err, backup
   if next(overrides) == nil then
-    ok, err = state.remove(path)
+    ok, err, backup = state.remove(path)
   else
-    ok, err = state.write(path, overrides)
+    ok, err, backup = state.write(path, overrides)
   end
   save_failed = not ok
+  if backup then
+    vim.notify(
+      "ui.context: the file with the sticky settings was broken, original kept at " .. backup,
+      vim.log.levels.WARN
+    )
+  end
   if not ok then
     vim.notify("ui.context: could not save sticky settings: " .. tostring(err), vim.log.levels.WARN)
   end

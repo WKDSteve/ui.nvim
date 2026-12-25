@@ -194,7 +194,10 @@ wrong:
   once per attempt, and the value stays in effect for the session (the
   confirmation and `:UI sticky status` say "saving failed", not "saved").
   Delete the file, or pick another `state_file`. The default location is the
-  plugin's own directory, so a regular file there is replaced whatever it holds.
+  plugin's own directory, so a regular file there is replaced whatever it holds;
+  one that is no state file is copied to `sticky.json.corrupt` first (then
+  `.corrupt.2`, ...), with a warning that names the copy. Without a copy it is
+  left alone, and saving fails.
 - A missing, unreadable, malformed or larger-than-16-KiB file is ignored rather
   than raising, as is an entry that is out of range (depth outside 1..6, a
   negative or non-finite cap) or a `lines` table with more than 64 filetypes.
