@@ -79,9 +79,18 @@ function M.set(enabled)
   -- as the theme's own background.
   local already_stripped = enabled and is_marked()
 
+  -- Read every group before writing any: a theme may link one to another
+  -- (Neovim's own links TabLine to StatusLineNC), and read after its target was
+  -- stripped, a linked group has no bg left to remember.
+  local current = {}
   for _, group in ipairs(GROUPS) do
     local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = group, link = false })
-    if ok then
+    current[group] = ok and hl or nil
+  end
+
+  for _, group in ipairs(GROUPS) do
+    local hl = current[group]
+    if hl then
       if enabled then
         if hl.bg ~= nil or not already_stripped then
           _saved_bg[group] = hl.bg

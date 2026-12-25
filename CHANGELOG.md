@@ -31,6 +31,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 - `ui.config.setup({ theme = { transparency = true } })` switches transparency on, and it stays on across colorscheme changes; the option was stored and never applied.
 - `:UI transparency off` after a `:set background` or a second `ColorScheme` event brings the backgrounds back; they stayed stripped until the next `:colorscheme`.
+- `:UI transparency off` also restores a group that the theme links to another one, such as `TabLine` in Neovim's default colorscheme.
 - `ui.menu`: a right click on the first screen line opens the context menu when no tab bar is shown (`'showtabline'` 1 with a single tab page); it started a Visual selection instead.
 - `ui.slots` and the state files of `ui.context` and `ui.statusline`: the write is lib.nvim's `fs.write.atomic`, and ui.nvim has no write of its own any more. It needs lib.nvim `bcea7f5c` or newer (`:checkhealth ui` reports an older one, which only renames). Where it writes in place, a copy of the old content lies on the disk until it is done; when the write fails and the old content cannot be put back, the error names the copy.
 - Statusline module `idle_git_log`: in a folder called `$NAME` it shows the commits of that repository, not those of the folder the variable names.
