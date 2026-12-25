@@ -1095,6 +1095,52 @@ describe("ui.context", function()
         assert.equals("3 (markdown 1)", context.describe_max_lines())
       end)
 
+      describe("with a file setup could not read", function()
+        local real_readfile, denied
+
+        before_each(function()
+          write_saved({ max_level = 2, lines = { markdown = 2, lua = 4 } })
+          real_readfile, denied = vim.fn.readfile, true
+          vim.fn.readfile = function(path, ...)
+            if denied and path == vim.fs.normalize(file) then
+              error("E484: Can't open file " .. path, 0)
+            end
+            return real_readfile(path, ...)
+          end
+          context.setup({ persist = true, state_file = file })
+        end)
+
+        after_each(function()
+          vim.fn.readfile = real_readfile
+        end)
+
+        it("keeps its values when it can be read again at the save", function()
+          assert.is_nil(context.describe_overrides())
+          denied = false
+          context.set_max_lines(1, "markdown")
+          assert.same({ max_level = 2, lines = { markdown = 1, lua = 4 } }, read_saved())
+          assert.equals(2, context.config().headings.max_level, "and they apply")
+          assert.is_true(context.is_saved())
+        end)
+
+        it("leaves it alone while it cannot be read, and says so", function()
+          context.set_max_level(3)
+          assert.is_false(context.is_saved())
+          assert.equals(3, context.config().headings.max_level, "the session has the value")
+          assert.is_truthy(notified[1].msg:find("cannot be read", 1, true))
+          denied = false
+          assert.same({ max_level = 2, lines = { markdown = 2, lua = 4 } }, read_saved())
+        end)
+
+        it("does not bring its values back after a reset", function()
+          denied = false
+          context.reset()
+          assert.is_nil(read_saved())
+          context.set_max_level(3)
+          assert.same({ max_level = 3 }, read_saved())
+        end)
+      end)
+
       describe("hardening", function()
         it("takes an infinite row cap as unlimited and keeps saving afterwards", function()
           -- `inf` used to be stored as it was: `vim.json.encode` then refused it on

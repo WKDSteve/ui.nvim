@@ -9,8 +9,10 @@
 --- write). A write that fails (a full disk) leaves the old file.
 ---
 --- A missing, unreadable or malformed file reads as "nothing saved" and never
---- raises (this runs during startup). `write`/`remove` only touch a path that is
---- empty or already holds a state file of this module: the default location is
+--- raises (this runs during startup). For one that is there and cannot be read,
+--- `read` says so too: it still holds something, so a caller must not write over
+--- it what it made from that "nothing" (it may be readable again by then).
+--- `write`/`remove` only touch a path that is empty or already holds a state file of this module: the default location is
 --- ours whatever it holds, a configured path only when it holds a JSON object
 --- with just the keys the file owns.
 ---
@@ -25,7 +27,8 @@ local M = {}
 ---| "absent"   # no file
 ---| "empty"    # a file with nothing in it
 ---| "table"    # a file holding a JSON object or array
----| "corrupt"  # a regular file that is too big, unreadable, not JSON, or JSON but not a table
+---| "corrupt"  # a regular file that is too big, not JSON, or JSON but not a table
+---| "unreadable" # there is something, or there may be, and it cannot be looked at now
 ---| "notfile"  # not a regular file: a directory, say
 
 ---@class Ui.StateFile.Spec
@@ -36,7 +39,7 @@ local M = {}
 ---@field hint? string                 # appended to the refusal messages
 
 ---@class Ui.StateFile
----@field read fun(path: string): table|nil
+---@field read fun(path: string): table|nil, string|nil  # the second: why a file that is there cannot be read
 ---@field write fun(path: string, value: table): boolean, string|nil, string|nil  # ok, err, the copy of a broken file
 ---@field remove fun(path: string): boolean, string|nil, string|nil  # the same
 
@@ -48,10 +51,15 @@ function M.new(spec)
   ---@param path string
   ---@return Ui.StateFile.Kind kind
   ---@return table|nil decoded # the JSON content when `kind` is "table"
+  ---@return string|nil err     # the reason when `kind` is "unreadable"
   local function inspect(path)
-    local stat = vim.uv.fs_stat(path)
+    local stat, stat_err, code = vim.uv.fs_stat(path)
     if not stat then
-      return "absent"
+      -- Only "there is no such file" is absent: a denied one still holds its values.
+      if code == "ENOENT" or code == "ENOTDIR" then
+        return "absent"
+      end
+      return "unreadable", nil, tostring(stat_err)
     end
     if stat.type ~= "file" then
       return "notfile"
@@ -64,7 +72,7 @@ function M.new(spec)
     end
     local ok, lines = pcall(vim.fn.readfile, path)
     if not ok then
-      return "corrupt"
+      return "unreadable", nil, tostring(lines)
     end
     local text = table.concat(lines, "\n")
     if text:match("^%s*$") then
@@ -101,6 +109,13 @@ function M.new(spec)
       end
     end
     return true
+  end
+
+  ---@param path string
+  ---@param err string|nil
+  ---@return string
+  local function unreadable(path, err)
+    return ("%s cannot be read and is left as it is: %s"):format(path, tostring(err))
   end
 
   ---Whether nothing is lost when the file at `path` goes, after `may_touch` said
@@ -155,10 +170,11 @@ function M.new(spec)
 
   ---@param path string
   ---@return table|nil # the decoded JSON object; nil: no file, unreadable, malformed or too big
+  ---@return string|nil err # why a file that is there cannot be read
   function file.read(path)
-    local kind, decoded = inspect(path)
+    local kind, decoded, err = inspect(path)
     if kind ~= "table" then
-      return nil
+      return nil, err
     end
     return decoded
   end
@@ -167,7 +183,10 @@ function M.new(spec)
   ---@param value table
   ---@return boolean ok, string|nil err, string|nil backup
   function file.write(path, value)
-    local kind, decoded = inspect(path)
+    local kind, decoded, unread = inspect(path)
+    if kind == "unreadable" then
+      return false, unreadable(path, unread)
+    end
     if not may_touch(path, kind, decoded) then
       return false,
         ("%s is not a ui.nvim %s state file, so it is not overwritten%s"):format(
@@ -198,7 +217,10 @@ function M.new(spec)
   ---@param path string
   ---@return boolean ok, string|nil err, string|nil backup
   function file.remove(path)
-    local kind, decoded = inspect(path)
+    local kind, decoded, unread = inspect(path)
+    if kind == "unreadable" then
+      return false, unreadable(path, unread)
+    end
     if kind == "absent" then
       return true, nil
     end

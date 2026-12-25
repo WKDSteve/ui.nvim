@@ -201,6 +201,9 @@ wrong:
 - A missing, unreadable, malformed or larger-than-16-KiB file is ignored rather
   than raising, as is an entry that is out of range (depth outside 1..6, a
   negative or non-finite cap) or a `lines` table with more than 64 filetypes.
+- A file that is there but could not be read at `setup` (locked, denied) is read
+  again before the next save, and its values are kept below the ones set since.
+  While it still cannot be read it is left as it is, and saving fails.
 - An infinite cap (`:UI sticky lines inf`, `math.huge`) is an unlimited one, the
   same as `0`; JSON cannot hold `inf`, so it is stored as `0`.
 - Several Neovim instances share the one file, and the last change written

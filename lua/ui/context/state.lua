@@ -109,8 +109,10 @@ local file = require("ui.util.state_file").new({
 
 ---@param path string
 ---@return Ui.Context.Saved|nil # nil: no file, unreadable, malformed, too big, or nothing valid in it
+---@return string|nil err # why a file that is there cannot be read: it may hold values nobody has seen
 function M.read(path)
-  return sanitize(file.read(path))
+  local raw, err = file.read(path)
+  return sanitize(raw), err
 end
 
 ---@param path string

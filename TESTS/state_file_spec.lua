@@ -121,6 +121,29 @@ describe("ui.util.state_file", function()
       assert.is_nil(vim.uv.fs_stat(default .. ".corrupt"))
     end)
 
+    it("does not take a file it cannot look up for a missing one", function()
+      put('{"a": 1}')
+      local real_stat = vim.uv.fs_stat
+      vim.uv.fs_stat = function(path, ...)
+        if path == default then
+          return nil, "EACCES: permission denied: " .. path, "EACCES"
+        end
+        return real_stat(path, ...)
+      end
+      local value, read_err = file.read(default)
+      local ok, err = file.write(default, { a = 2 })
+      local removed = file.remove(default)
+      vim.uv.fs_stat = real_stat
+      assert.is_nil(value)
+      assert.is_truthy(read_err and read_err:find("EACCES", 1, true))
+      assert.is_false(ok)
+      assert.is_truthy(err:find("EACCES", 1, true))
+      assert.is_false(removed)
+      assert.equals('{"a": 1}', bytes(default))
+      local _, absent_err = file.read(dir .. "/none.json")
+      assert.is_nil(absent_err, "a missing file is no failed read")
+    end)
+
     it("neither replaces nor deletes it without a copy", function()
       local saved = package.loaded["lib.nvim.fs.may_replace"]
       package.loaded["lib.nvim.fs.may_replace"] = function()
