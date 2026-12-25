@@ -431,6 +431,68 @@ describe("ui.slots.store", function()
       end)
     end)
 
+    it("saves a table with number keys that is no list, with the keys as text", function()
+      local hours = {}
+      for hour = 9, 17 do
+        hours[hour] = hour
+      end
+      store.add({ kind = "file", path = "a", hours = hours, list = { "x", "y" } })
+      store.add({
+        kind = "file",
+        path = "b",
+        args = { "a", function() end, "c" },
+        half = { [1.5] = 1 },
+      })
+      store.add({ kind = "file", path = "c" })
+      assert.is_true(store.flush())
+      drain()
+      assert.same({}, messages)
+      local disk = on_disk()
+      assert.equals(9, vim.tbl_count(disk[1].hours))
+      assert.equals(9, disk[1].hours["9"])
+      assert.equals(17, disk[1].hours["17"])
+      assert.same({ "x", "y" }, disk[1].list)
+      assert.same({ ["1"] = "a", ["3"] = "c" }, disk[2].args)
+      assert.same({ ["1.5"] = 1 }, disk[2].half)
+      assert.equals("c", disk[3].path)
+      -- What is in use here keeps its keys.
+      assert.equals(9, store.get(1).hours[9])
+    end)
+
+    it("saves the slots of a file that has a null in a list", function()
+      local path = store.path()
+      vim.fn.mkdir(vim.fs.dirname(path), "p")
+      vim.fn.writefile({
+        '{"format":"ui.slots","version":1,"slots":[{"n":1,"kind":"file","path":"a","args":["a",null,"c"]}]}',
+      }, path)
+      store.reload()
+      store.add({ kind = "file", path = "b" })
+      assert.is_true(store.flush())
+      drain()
+      assert.equals(0, said("not saved"))
+      local disk = on_disk()
+      assert.same({ ["1"] = "a", ["3"] = "c" }, disk[1].args)
+      assert.equals("b", disk[2].path)
+    end)
+
+    it("leaves out only the slot in which a number and a text key are the same", function()
+      store.add({ kind = "file", path = "a", extra = { deep = { [1] = "n", ["1"] = "t" } } })
+      store.add({ kind = "file", path = "b" })
+      assert.is_true(store.flush())
+      store.add({ kind = "file", path = "c" })
+      assert.is_true(store.flush())
+      drain()
+      local disk = on_disk()
+      assert.is_nil(disk[1])
+      assert.equals("b", disk[2].path)
+      assert.equals("c", disk[3].path)
+      assert.equals(
+        1,
+        said('slot 1 is not saved: two keys of the slot.extra.deep are written as "1"')
+      )
+      assert.equals("n", store.get(1).extra.deep[1])
+    end)
+
     it("keeps the slots dirty and says so when the write fails", function()
       -- A file where the directory should be: mkdir -p cannot succeed.
       local blocker = dir .. "/blocker"

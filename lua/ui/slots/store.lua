@@ -130,6 +130,51 @@ local function too_large(n)
   return size > EXACT_MAX and size <= INTEGER_MAX
 end
 
+--- The keys of an object in a JSON file are text. A table with number keys that
+--- is no list without a gap gets them as text here: some versions of lib.nvim's
+--- encoder take such a table for a broken list and refuse it. When a number and
+--- a text key would meet (`[1]` and `["1"]`), the table stays as it is.
+---@param t table
+---@return table
+---@return string|nil clash  # the key two entries would share
+local function text_keys(t)
+  if vim.islist(t) then
+    return t
+  end
+  local encode = require("lib.nvim.json").encode
+  local out = {}
+  for k, v in pairs(t) do
+    local name = type(k) == "number" and encode(k) or k
+    if out[name] ~= nil then
+      return t, tostring(name)
+    end
+    out[name] = v
+  end
+  return out
+end
+
+--- The first table in `v` whose number keys `clean()` could not turn into text,
+--- as a message; nil when there is none.
+---@param v any
+---@param name string
+---@return string|nil
+local function key_clash(v, name)
+  if type(v) ~= "table" then
+    return nil
+  end
+  local _, key = text_keys(v)
+  if key then
+    return ('two keys of %s are written as "%s"'):format(name, key)
+  end
+  for k, x in pairs(v) do
+    local problem = key_clash(x, name .. "." .. tostring(k))
+    if problem then
+      return problem
+    end
+  end
+  return nil
+end
+
 --- A value is safe to write as JSON when it is a string, a finite number that
 --- is not `too_large`, a boolean, or a table of such (no functions, no cycles).
 --- Returns the cleaned copy, or nil when the value cannot be kept.
@@ -173,7 +218,7 @@ local function clean(v, depth, name, lost)
         end
       end
     end
-    return out
+    return (text_keys(out))
   end
   return nil
 end
@@ -572,8 +617,12 @@ local function snapshot()
       end
       -- Nothing is written that the next start would drop.
       if c and read_entry(c) then
-        local encoded, why = encode(c)
-        if encoded then
+        local why = key_clash(c, "the slot")
+        if not why then
+          local encoded, encode_err = encode(c)
+          why = not encoded and tostring(encode_err) or nil
+        end
+        if not why then
           S.refused[n] = nil
         else
           refused[n] = true
@@ -584,7 +633,7 @@ local function snapshot()
               ("slot %d is not saved%s: %s"):format(
                 n,
                 c and ", the file keeps its earlier state" or "",
-                tostring(why)
+                why
               ),
               vim.log.levels.ERROR
             )
