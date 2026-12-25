@@ -32,6 +32,16 @@ local _saved_bg = {}
 local _enabled = false
 local _persisting = false
 
+--- Defined while the groups are stripped. `:highlight clear`, which every
+--- colorscheme starts with, removes it: while it still exists, a group without
+--- a bg is one stripped here, not one the theme leaves without a bg.
+local MARK = "UiTransparencyMark"
+
+---@return boolean
+local function is_marked()
+  return next(vim.api.nvim_get_hl(0, { name = MARK })) ~= nil
+end
+
 --- Register the colorscheme/background re-apply on first use, not on `require`: until
 --- transparency has been switched on there is nothing to re-apply.
 ---@return nil
@@ -64,11 +74,18 @@ function M.set(enabled)
     ensure_persist()
   end
 
+  -- One `:set background` re-applies twice, on `ColorScheme` and on `OptionSet`.
+  -- The second pass finds the groups already stripped and must not record that
+  -- as the theme's own background.
+  local already_stripped = enabled and is_marked()
+
   for _, group in ipairs(GROUPS) do
     local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = group, link = false })
     if ok then
       if enabled then
-        _saved_bg[group] = hl.bg
+        if hl.bg ~= nil or not already_stripped then
+          _saved_bg[group] = hl.bg
+        end
         hl.bg = nil
       else
         hl.bg = _saved_bg[group]
@@ -77,6 +94,7 @@ function M.set(enabled)
       pcall(vim.api.nvim_set_hl, 0, group, hl)
     end
   end
+  vim.api.nvim_set_hl(0, MARK, enabled and { fg = 0 } or {})
 end
 
 ---@return boolean new_state
