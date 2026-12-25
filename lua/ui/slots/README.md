@@ -154,7 +154,8 @@ list. There is no limit on the number of slots in a session.
 
 **A slot that JSON cannot hold** is left out, with one message that names it and
 the reason; the others are saved. When the file has an earlier state of that
-slot, that entry stays.
+slot, that entry stays. Number keys of a table in a slot that is no gapless list
+(`{ [9] = "x" }`) are text after a restart (`["9"]`): JSON has no others.
 
 ## Lua API
 
