@@ -794,11 +794,12 @@ describe("ui.tabline.utils click-flash", function()
     assert.equals(buf, vim.api.nvim_get_current_buf())
     assert.is_true(utils.is_flashing(buf))
 
-    vim.wait(1000, function()
+    local over = vim.wait(1000, function()
       return not utils.is_flashing(buf)
     end)
     vim.t.bufs = saved
     pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    assert.is_true(over, "the flash does not end")
   end)
 end)
 
