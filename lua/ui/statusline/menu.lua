@@ -124,13 +124,22 @@ local function add_module(entry)
   pcall(vim.cmd, "redrawstatus!")
 end
 
+---@param backup string|nil
+---@return nil
+local function tell_backup(backup)
+  if backup then
+    notify.warn("The file with the saved layout was broken, original kept at " .. backup)
+  end
+end
+
 ---@return nil
 local function save_current_layout()
   local cfg = active_cfg()
   if not cfg or not cfg.order or #cfg.order == 0 then
     return
   end
-  local ok, err = state.write(cfg.order)
+  local ok, err, backup = state.write(cfg.order)
+  tell_backup(backup)
   if not ok then
     notify.error("could not save the statusline layout: " .. tostring(err))
     return
@@ -140,7 +149,8 @@ end
 
 ---@return nil
 local function clear_saved_layout()
-  local ok, err = state.remove()
+  local ok, err, backup = state.remove()
+  tell_backup(backup)
   if not ok then
     notify.error("could not clear the saved statusline layout: " .. tostring(err))
     return

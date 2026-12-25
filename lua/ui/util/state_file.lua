@@ -13,6 +13,11 @@
 --- empty or already holds a state file of this module: the default location is
 --- ours whatever it holds, a configured path only when it holds a JSON object
 --- with just the keys the file owns.
+---
+--- Ours is not worthless: what lies at the default location and is no state file
+--- (broken by hand, say) is copied beside itself first (`lib.nvim.fs.may_replace`:
+--- `<path>.corrupt`, `.corrupt.2`, ...). One that cannot be read or copied is
+--- neither replaced nor deleted.
 
 local M = {}
 
@@ -32,8 +37,8 @@ local M = {}
 
 ---@class Ui.StateFile
 ---@field read fun(path: string): table|nil
----@field write fun(path: string, value: table): boolean, string|nil
----@field remove fun(path: string): boolean, string|nil
+---@field write fun(path: string, value: table): boolean, string|nil, string|nil  # ok, err, the copy of a broken file
+---@field remove fun(path: string): boolean, string|nil, string|nil  # the same
 
 ---@param spec Ui.StateFile.Spec
 ---@return Ui.StateFile
@@ -98,6 +103,53 @@ function M.new(spec)
     return true
   end
 
+  ---Whether nothing is lost when the file at `path` goes, after `may_touch` said
+  ---it is ours. Anything but a state file is copied first.
+  ---@param path string
+  ---@return boolean safe
+  ---@return string|nil err
+  ---@return string|nil backup # the copy of a broken file
+  local function keep(path)
+    local found, may_replace = pcall(require, "lib.nvim.fs.may_replace")
+    local function is_state(raw)
+      if raw:match("^%s*$") then
+        return true
+      end
+      if #raw > spec.max_bytes then
+        return false
+      end
+      local ok, decoded = pcall(vim.json.decode, raw)
+      if not ok or type(decoded) ~= "table" then
+        return false
+      end
+      for key in pairs(decoded) do
+        if not spec.own_keys[key] then
+          return false
+        end
+      end
+      return true
+    end
+    if found then
+      local safe, backup, err = may_replace(path, is_state)
+      if safe then
+        return true, nil, backup
+      end
+      return false, ("%s is left as it is: %s"):format(path, tostring(err))
+    end
+    -- an older lib.nvim: only what needs no copy
+    local fd = io.open(path, "rb")
+    local raw = fd and fd:read("*a")
+    if fd then
+      fd:close()
+    end
+    local _, _, code = vim.uv.fs_lstat(path)
+    if raw and is_state(raw) or code == "ENOENT" then
+      return true
+    end
+    return false,
+      ("%s is left as it is: no copy without lib.nvim.fs.may_replace, update lib.nvim"):format(path)
+  end
+
   ---@type Ui.StateFile
   local file = {}
 
@@ -113,7 +165,7 @@ function M.new(spec)
 
   ---@param path string
   ---@param value table
-  ---@return boolean ok, string|nil err
+  ---@return boolean ok, string|nil err, string|nil backup
   function file.write(path, value)
     local kind, decoded = inspect(path)
     if not may_touch(path, kind, decoded) then
@@ -124,6 +176,10 @@ function M.new(spec)
           hint
         )
     end
+    local safe, why_not, backup = keep(path)
+    if not safe then
+      return false, why_not
+    end
     local ok, err = pcall(function()
       vim.fn.mkdir(vim.fs.dirname(path), "p")
       local written, why = require("ui.util.safe_write")(path, vim.json.encode(value) .. "\n")
@@ -132,15 +188,15 @@ function M.new(spec)
       end
     end)
     if not ok then
-      return false, tostring(err)
+      return false, tostring(err), backup
     end
-    return true, nil
+    return true, nil, backup
   end
 
   ---Delete the file. A file that is not there is not an error; one that is not
   ---a state file of this module is left alone.
   ---@param path string
-  ---@return boolean ok, string|nil err
+  ---@return boolean ok, string|nil err, string|nil backup
   function file.remove(path)
     local kind, decoded = inspect(path)
     if kind == "absent" then
@@ -150,10 +206,14 @@ function M.new(spec)
       return false,
         ("%s is not a ui.nvim %s state file, so it is not deleted%s"):format(path, spec.label, hint)
     end
-    if vim.fn.delete(path) ~= 0 then
-      return false, "could not delete " .. path
+    local safe, why_not, backup = keep(path)
+    if not safe then
+      return false, why_not
     end
-    return true, nil
+    if vim.fn.delete(path) ~= 0 then
+      return false, "could not delete " .. path, backup
+    end
+    return true, nil, backup
   end
 
   return file

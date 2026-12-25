@@ -414,6 +414,8 @@ in `order`/`modules`:
   `ui.context.state` (the `:UI sticky` persistence this mirrors), a missing,
   unreadable or foreign file is just "nothing saved" — it never raises, and
   `write`/`remove` refuse to touch a file that is not one this module wrote.
+  At the default location such a file is copied to
+  `statusline_order.json.corrupt` (then `.corrupt.2`, ...) and then replaced.
 
 Both are implemented once, centrally, not per module: `ui.statusline.render
 .generate()` wraps any segment that has no click region of its own in the

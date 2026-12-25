@@ -80,7 +80,7 @@ end
 
 ---@param order string[]
 ---@param path? string
----@return boolean ok, string|nil err
+---@return boolean ok, string|nil err, string|nil backup # the copy of a broken file that was there
 function M.write(order, path)
   return file.write(path or M.default_path(), { order = order })
 end
@@ -88,7 +88,7 @@ end
 ---Delete the saved file. A file that is not there is not an error; one that
 ---is not a state file of this module is left alone.
 ---@param path? string
----@return boolean ok, string|nil err
+---@return boolean ok, string|nil err, string|nil backup # the copy of a broken file that was there
 function M.remove(path)
   return file.remove(path or M.default_path())
 end
