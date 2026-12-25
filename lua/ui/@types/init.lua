@@ -95,7 +95,6 @@
 ---@field theme Ui.Theme
 ---@field statusline { variant: Ui.StatuslineVariant }
 ---@field tabline Ui.Tabline.Config
----@field modules Ui.Modules
 
 --- The assembled shape `ui.statusline.render.generate()`/`enable()` consume
 --- -- the `ui.statusline` half of what `ui.config.setup()` returns.

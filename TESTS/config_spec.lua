@@ -16,7 +16,7 @@ describe("ui.config.DEFAULTS", function()
   it("carries the three groups", function()
     assert.equals("table", type(D.theme))
     assert.equals("table", type(D.statusline))
-    assert.equals("table", type(D.modules))
+    assert.equals("table", type(D.tabline))
   end)
 
   it("names a transparency flag and a toggle pair", function()
