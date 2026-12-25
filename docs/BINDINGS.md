@@ -26,7 +26,7 @@ playground module cannot be loaded, only `:KitPreview` is missing; `:UI` and
 ## Commands
 
 One verb, `:UI`, with `<Tab>` completion over its subcommands and over the
-theme list.
+theme list. `:Theme [{name}]` is a shortcut for `:UI theme [{name}]`.
 
 | Command | Args | Does |
 | --- | --- | --- |
@@ -346,10 +346,9 @@ NvChad entirely absent.
 
 ## Autocommands
 
-All of them are cache invalidation for statusline segments, which is why none
-of them live in a central `bindings/autocmds.lua`: each belongs to the cache it
-clears, and a central registrar would be a second place to keep in step with
-the segment that owns the data.
+None of them live in a central `bindings/autocmds.lua`: each belongs to the
+cache or feature it serves. The first table is cache invalidation and state
+for the statusline, tabline and buffer list:
 
 | Augroup | Owner | Clears |
 | --- | --- | --- |
@@ -364,6 +363,25 @@ the segment that owns the data.
 | `ui_tabline_utils_cache` | `tabline/utils` | Clears the devicon-color and built-highlight-group caches on `ColorScheme` |
 | `ui_tabufline_state` | `bindings/keymaps/tabufline/state` | Maintains `vim.t.bufs` (`BufAdd`/`BufEnter`/`tabnew`/`BufDelete`/quickfix `FileType`) |
 
+Features that are switched on register their own groups as long as they run:
+
+| Augroup | Owner | Does |
+| --- | --- | --- |
+| `ui_statusline_lsp_progress`, `ui_statusline_git` | `statusline/utils/primitives` | Redraw on `LspProgress`/`LspDetach` and `User GitSignsUpdate` |
+| `UiContext` | `context` | Keeps the sticky context current while scrolling, moving, editing and resizing |
+| `UiZen` | `zen` | Restores everything when the float closes, follows resizes and buffer changes |
+| `ui_screenkey_resize` | `screenkey` | Repositions the HUD on `VimResized` |
+| `ui_slots`, `ui_slots_bar` | `slots` | Persists the slots (`DirChanged`, `VimLeavePre`), keeps the bar current |
+| `ui_theme_picker_preview` | `bindings/usrcmds/themes/picker` | Live preview while the picker is open |
+| `UiMenuPrewarm`, `UiMenuWarmQuiet` | `menu` | Prepares the context menu after startup |
+| `ui_kit_playground_reopen` | `kit_playground` | Reopens the demo list (`loop`) |
+
+## Events the plugin fires
+
+| Event | When | `data` |
+| --- | --- | --- |
+| `User UiTablineReordered` | a user-level move (drag, "move to position", pin/unpin, the move keymaps) wrote a new tab order | `{ bufnr = <moved buffer> }` |
+
 ---
 
 ## What deliberately has no binding
@@ -371,7 +389,7 @@ the segment that owns the data.
 | Thing | Why |
 | --- | --- |
 | A dedicated statusline-variant keymap | `:UI variant {name}` (see Commands above) covers it — a command with completion over the registry is more discoverable than a keymap would be for something with more than two states |
-| A `bindings/autocmds.lua` | There is no plugin-level autocmd to put in it. Every one of the ten above belongs to the cache it clears — a central registrar would be a second source of truth for the same state. This is a documented deviation from `NEW-08`, not an oversight |
+| A `bindings/autocmds.lua` | There is no plugin-level autocmd to put in it. Every one of the groups above belongs to the cache or feature it serves — a central registrar would be a second source of truth for the same state. This is a documented deviation from `NEW-08`, not an oversight |
 | Individual statusline segments | They are on or off by which variant is assembled, not by a key. Four toggles for four segments would be more surface than the choice deserves |
 | A default keymap for `:UI screenkey` | It's a demo/recording aid, not something reached for during normal editing -- a keymap would occupy a slot for a toggle nobody hits by muscle memory. `:UI screenkey` is discoverable via `:UI help`/`<Tab>` like every other one-off subcommand |
 
