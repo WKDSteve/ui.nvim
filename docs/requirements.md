@@ -40,5 +40,5 @@ Which preset actually wires which of these in is
 [modules.md](modules.md); a segment listed here but not in your preset's
 `order` costs nothing either way.
 
-- **The slot bar** (`ui.slots`) works on Neovim 0.10, but takes a click away from the editor only on 0.11+ (`vim.on_key` can discard a key by returning `""` since then); on 0.10 a click on the bar also moves the cursor under it.
+- **The slot bar** (`ui.slots`) takes a click away from the editor: `vim.on_key` discards a key that is answered with `""`, which is part of the 0.11 minimum above.
 - **Slots and their optional plugins:** `hover.nvim` gives a `url` slot a page preview when `preview.fetch = true` (off by default, it is a request to that host; otherwise, and without hover.nvim, the preview is the address and host), `sessions.nvim` provides the marks behind `mark` slots (without it they show as missing). Neither is needed otherwise; `:checkhealth ui` lists both.
