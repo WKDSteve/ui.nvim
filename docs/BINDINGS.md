@@ -4,7 +4,9 @@ Every command, keymap and autocommand this plugin registers. Read by
 `:Bindings` out of the installed plugin directory, so this file is the source
 of truth rather than a copy of one.
 
-Nothing here is registered until `require("ui").setup({ all = true })` runs.
+Nothing here is registered until `require("ui").setup()` asks for it: `all =
+true` for the keymaps and `:UI`, or `keymaps`, `usrcmds`, `menu` and the other
+switches by name.
 Requiring `ui.kit` (or any of its modules) registers nothing: `:KitPreview`
 comes in with the commands (`usrcmds`) or with `require("ui.kit").setup()` or
 `require("ui.kit").preview()`, and the toast's `VimResized` autocommand
@@ -46,7 +48,7 @@ theme list. `:Theme [{name}]` is a shortcut for `:UI theme [{name}]`.
 | `:UI variant {name}` | completes over the statusline-variant registry | Switch the active statusline preset at runtime |
 | `:UI variants` | — | List the registered variants (four shipped presets plus anything a host registered), marking the active one |
 | `:UI tabline-style {name}` | completes over the tabline-style registry | Switch the active chip-boundary look at runtime |
-| `:UI tabline-styles` | — | List the registered tabline styles (`rounded_chip`/`chip`/`divider`, the older alias names `rounded`/`square`, plus anything a host registered), marking the active one |
+| `:UI tabline-styles` | — | List the registered tabline styles (`rounded_chip`/`chip`/`divider`, the alias names `rounded`/`square`/`hacker`, plus anything a host registered), marking the active one |
 | `:UI kit-preset [name]` | completes over the `ui.kit.theme` preset registry | Switch the preset (border and colours) every `ui.kit` popup and toast resolves through; without a name, open a choice with the current one marked. A preset name that is also a registered tabline style switches the tabline style too |
 | `:UI kit-presets` | — | List the registered kit presets, marking the active one |
 | `:UI kit-playground [demo]` | completes over the demo ids (`presets`, `confirm`, `shortlist`, ...) | Open the kit playground (`ui.kit_playground`): a `ui.kit.shortlist` of demos, one per `ui.kit` primitive (presets and status tokens, surface, note, viewer and its keys, toast, chip, message log, the inputs, form, sheet, select, chooser, prompt, confirm, ask, async, menu, picker, shortlist, compare, layout, history, progress, the `:KitPreview` editor); the preview says what each shows and which keys to try, `<CR>` or `1`..`9` start one, a dialog's answer comes back as a toast. With a demo id, start that demo directly; `loop` reopens the list whenever a demo is closed. Demo code only: no global setting is changed |
@@ -91,7 +93,8 @@ field of the tabline's single shipped config -- switching it mutates that
 field in place on the table `ui.tabline.render.current()` already holds,
 then `redrawtabline` makes it visible immediately. No `ui.config.setup()`
 round-trip needed. `require("ui.tabline.styles")` is the registry: three
-shipped decorators (`rounded` default, `square`, `divider`) plus whatever a
+shipped decorators (`rounded_chip` default, `chip`, `divider`; `rounded`,
+`square` and `hacker` are aliases) plus whatever a
 host registers under its own name via `.register(name, fn)` -- see that
 module's own doc comment for the decorator function shape.
 
@@ -154,7 +157,7 @@ is installed ("Save as…" asks for a name and a folder below the cwd), and
 with "Discard" / "Cancel" without it. When that unnamed buffer is the last one
 in the tab, it is not closed at all -- closing would only put a new empty
 `[No Name]` in its place: a message says so, and with unsaved text it offers
-"Save as…".
+"Save as…" (when fileops.nvim is installed).
 
 ### Tabs
 
@@ -178,7 +181,8 @@ left-click on the "x" both refuse to close a pinned chip outright (a pin
 notification instead) -- unpin it first, or use the tab menu's own `Close`,
 which is a deliberate action through a menu rather than a stray click.
 
-Pin state is tab-local (`vim.t`-scoped) and not persisted across a restart.
+Pin state is tab-local (`vim.t`-scoped). ui.nvim does not persist it across a
+restart; sessions.nvim can restore it with a session.
 
 | Key | `opts.keymaps` name | Mode | Does |
 | --- | --- | --- | --- |
@@ -221,8 +225,8 @@ chip, so nothing here is bound and nothing needs `ui.setup({ keymaps = ... })`.
 | Left click | a chip's "x" | Close it -- refused on a pinned chip |
 | Left click | a pinned chip's pin glyph (its "x" slot) | Unpin it |
 
-Each of the first three of "context_menu"/"drag"/"middle_click_close" has an
-opt-out on the tabline config (see
+The right-click menu, dragging and middle-click close each have an opt-out on
+the tabline config (`context_menu`, `drag`, `middle_click_close`; see
 [configuration.md](configuration.md#tabline-mouse-behaviour)); with one off,
 that gesture just switches to the chip, as any click used to. Pin protection
 has no opt-out.
@@ -289,7 +293,8 @@ needs `ui.setup({ keymaps = ... })`.
 | Hover (rest the pointer) | any module | After a moment, a small float shows that module's `ui.statusline.catalog` summary; the module's own text recolors to a single accent (amber/orange in most colorschemes) for as long as it stays hovered |
 | Right click | any module | Open that module's own menu if it has one (`git_clickable`: branch switch/copy/details), otherwise the generic "manage this module" menu (below) |
 | Double click | a plain module (no left-click action of its own) | The generic "manage this module" menu |
-| Double click | `git_clickable`/`variant` (left click opens a `vim.ui.select` picker) | Runs left click again, same as a plain second click -- **not** the manage menu: Neovim's click protocol calls the handler once per physical click, so the FIRST click of a double click already fires with `clicks == 1` before the second arrives with `clicks == 2`; wiring the menu to `dbl` here would open it on top of the picker that first click had just opened |
+| Double click | `diagnostics_clickable` | The "manage this module" menu (the first click has already jumped to the next diagnostic) |
+| Double click | `git_clickable`/`variant` (left click opens a picker) | Runs left click again, same as a plain second click -- **not** the manage menu: Neovim's click protocol calls the handler once per physical click, so the FIRST click of a double click already fires with `clicks == 1` before the second arrives with `clicks == 2`; wiring the menu to `dbl` here would open it on top of the picker that first click had just opened |
 
 Hover needs `'mousemoveevent'` (Neovim 0.10+; on an older Neovim it degrades
 to "no hover", never an error) and binds one real keymap, `<MouseMove>` in
@@ -356,9 +361,8 @@ for the statusline, tabline and buffer list:
 | `UiFormattersCache` | `statusline/modules/formatters` | Formatter state per buffer |
 | `UiHighlightCache` | `statusline/modules/highlighting` | Derived statusline highlight groups |
 | `UiPathsCache` | `statusline/modules/lsp/helpers` | Resolved paths for the LSP segment |
-| `UiLspSymbolsCache` | `statusline/modules/lsp/symbols` | Document symbols |
 | `UiCwdModeBadgeHl` | `statusline/modules/filetree_cwd_mode` | Rebuilds the badge highlights on `ColorScheme` |
-| `LspBreadcrumbsAsync` | `statusline/modules/lsp` | Drives the asynchronous breadcrumb request |
+| `ui_statusline_highlights`, `ui_highlights_diagnostics`, `UiTransparencyReapply` | `statusline/highlights`, `highlights/diagnostics`, `theme/transparency` | Re-apply their highlight groups on `ColorScheme` |
 | `ui_tabline_highlights` | `tabline/highlights` | Re-derives the `UiTb*` groups from `TabLine`/`TabLineFill`/`TabLineSel` on `ColorScheme` |
 | `ui_tabline_utils_cache` | `tabline/utils` | Clears the devicon-color and built-highlight-group caches on `ColorScheme` |
 | `ui_tabufline_state` | `bindings/keymaps/tabufline/state` | Maintains `vim.t.bufs` (`BufAdd`/`BufEnter`/`tabnew`/`BufDelete`/quickfix `FileType`) |
@@ -368,6 +372,10 @@ Features that are switched on register their own groups as long as they run:
 | Augroup | Owner | Does |
 | --- | --- | --- |
 | `ui_statusline_lsp_progress`, `ui_statusline_git` | `statusline/utils/primitives` | Redraw on `LspProgress`/`LspDetach` and `User GitSignsUpdate` |
+| `ui_statusline_macro_counter`, `ui_statusline_time_in_buffer`, `UiStatuslineSinceLastSave`, `UiStatuslineTestingVerdict`, `UiStatuslineTasksCounter` | the segments of the same name | Track recording, buffer age, modification time, test runs and task-file changes |
+| `UiStatuslineIdle` | `statusline/utils/idle` | Tracks the idle phase for the idle segments |
+| `UiCwdModeHistory` | `statusline/modules/filetree_cwd_mode` | Records the history dots on `User FiletreeCwdModeChanged` |
+| `ui_context`, `ui_notify`, `ui_windowpicker` | `context`, `notify`, `windowpicker` | Re-apply their highlight groups on `ColorScheme` |
 | `UiContext` | `context` | Keeps the sticky context current while scrolling, moving, editing and resizing |
 | `UiZen` | `zen` | Restores everything when the float closes, follows resizes and buffer changes |
 | `ui_screenkey_resize` | `screenkey` | Repositions the HUD on `VimResized` |

@@ -401,9 +401,9 @@ owns its own render entrypoint now.
 | Variant | What it is |
 | --- | --- |
 | `default` | Full-featured, closest to the historical NvChad default. The shipped default |
-| `minimal` | cursor position, working directory, progress — nothing else |
+| `minimal` | mode, git, working directory, diagnostics, LSP client, cursor, progress — no file name, LSP progress or plugin progress |
 | `lsp` | LSP-aware breadcrumbs plus the enhanced segments |
-| `blocks` | `lsp`'s segments, drawn as gen_block chips |
+| `blocks` | `lsp`'s segments without `progress` and `cwd`; mode and cursor are drawn as gen_block chips |
 
 An unknown variant name falls back to `default` with a notification rather
 than throwing. `:checkhealth ui` reports the boot-time default, whether it

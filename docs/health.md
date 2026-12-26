@@ -4,8 +4,8 @@
 :checkhealth ui
 ```
 
-Eight sections. As of roadmap step 6, only one thing in the first is fatal:
-`lib.nvim` missing. NvChad's presence is information now, not a dependency
+Twelve sections. As of roadmap step 6, only the first one can stop the report:
+`lib.nvim` missing, or one of the modules required from it. NvChad's presence is information now, not a dependency
 check — steps 3-5 replaced everything this plugin's own code used to read
 out of it, one gap at a time, and step 6 did the same for base46.
 
@@ -17,7 +17,8 @@ out of it, one gap at a time, and step 6 did the same for base46.
 | --- | --- |
 | ✅ `lib.nvim is available` | The root module resolves |
 | ✅ `all 11 required lib.nvim modules resolve` | Every module this plugin requires by name was found |
-| ❌ `lib.nvim is not on the runtimepath` | Fatal — install `WKDSteve/lib.nvim`. Only failure that stops the report |
+| ❌ `lib.nvim is not on the runtimepath` | Fatal — install `WKDSteve/lib.nvim`. Stops the report |
+| ❌ `N lib.nvim module(s) missing: …` | lib.nvim is too old or incomplete — update it. Stops the report |
 | ℹ️ `NvChad is present` / `NvChad is not present` | Neither is an error, and this plugin's own code does not need either answer -- it just reports what this particular host looks like. NvChad is not required and (in the reference host this plugin was extracted from, as of step 7, 2026-09-13) not installed at all any more |
 
 `nvconfig`, `nvchad.stl.utils`, `nvchad.tabufline`, `base46` and
@@ -32,10 +33,11 @@ under any name (steps 3-6).
 | Line | Means |
 | --- | --- |
 | ✅ `active colorscheme "x", transparency default false, toggle pair a / b` | `vim.g.colors_name` plus the shipped theme block |
-| ℹ️ `statusline variant: x` | Which of the four shipped presets (or a host-registered one) is assembled |
-| ✅ `variant module ui.config.statusline.x resolves` | The variant name is a module path at heart; a typo in it degrades to `default` with a notification nobody sees twice |
-| ❌ `variant "x" does not resolve` | It will silently fall back to `default`. This line is why the check exists |
+| ℹ️ `statusline variant (boot default): x` | The `STATUSLINE_VARIANT` default |
+| ✅ `variant "x" is registered and resolves` | Checked against the variant registry, so a host-registered variant counts; a typo degrades to `default` with a notification nobody sees twice |
+| ❌ `variant "x" is not registered -- it will fall back to 'default'` | This line is why the check exists |
 | ✅ `ui.config.setup() assembles` | The table this plugin's own `ui.statusline.render` reads was produced, without touching a NvChad or base46 symbol |
+| ℹ️ `active variant (currently live, …): x` | What is in use now, which can differ from the boot default after a runtime switch |
 
 ---
 
@@ -46,7 +48,7 @@ New at step 4. Checks the module that replaced `nvchad.init` +
 
 | Line | Means |
 | --- | --- |
-| ✅ `ui.statusline.render resolves` | `generate`/`enable`/`render`/`disable` are all present |
+| ✅ `ui.statusline.render resolves (generate/enable/render/disable)` | The module loads and `generate` and `enable` are functions (those two are checked) |
 | ✅ `generate() renders the 'default' theme's fallback modules without NvChad` | A synthetic config ran through `generate()` and produced a string, standalone |
 | ℹ️ `a config is currently enable()d` | Something called `ui.statusline.render.enable()` — `vim.o.statusline` is this plugin's, not the host's |
 | ℹ️ `enable() has not been called` | `vim.o.statusline` is whatever the host last set it to -- this plugin has no way to know what that was from in here |
@@ -60,7 +62,7 @@ that replaced `nvchad.tabufline`'s render side.
 
 | Line | Means |
 | --- | --- |
-| ✅ `ui.tabline.render resolves (generate/enable/render/disable)` | All four are present |
+| ✅ `ui.tabline.render resolves (generate/enable/render/disable)` | The module loads and `generate` and `enable` are functions |
 | ✅ `generate() renders the shipped tabline config without NvChad` | The shipped tabline config ran through `generate()` and produced a string, standalone |
 | ℹ️ `a config is currently enable()d` | Something called `ui.tabline.render.enable()` — `vim.o.tabline` is this plugin's |
 | ℹ️ `enable() has not been called` | `vim.o.tabline` is whatever the host last set it to |
@@ -71,13 +73,16 @@ that replaced `nvchad.tabufline`'s render side.
 
 One line per submodule, from `package.loaded` rather than a `require` — a
 module left out of `setup()` should report as off, and requiring it here would
-load it and make the report a lie.
+load it and make the report a lie. (The `menu` line is the exception: it
+requires `ui.contextmenu` to ask whether it is enabled.)
 
 | Line | Means |
 | --- | --- |
 | ✅ `keymaps` / `usrcmds` | `setup()` turned it on |
 | ℹ️ `… is off` | You did not ask for it. Informational, not a warning |
-| ⚠️ `:UI is not registered` | `usrcmds` never ran — `require("ui").setup({ all = true })` |
+| ✅ `:UI is registered` / ℹ️ `:UI is not registered` | Whether `usrcmds` ran — `require("ui").setup({ all = true })` |
+| ✅ `menu -- right-click context menu` / ℹ️ `menu is off` | Whether `ui.contextmenu` is enabled (`setup({ menu = false })` turns it off) |
+| ⚠️ `ui.contextmenu failed to load` | The module errored on require |
 
 `keymaps` also covers buffer/tab navigation as of step 5 — `<Tab>`/`<S-Tab>`/
 `<leader>bc`/`<leader>tr`/`<leader>tl` all run on
@@ -103,8 +108,9 @@ run, `testing_verdict`), `recommender.config` (the alias-suggestion count,
 `terminal_count`) and `lazy` (the own/external plugin count,
 `plugin_summary`).
 
-A thirteenth, `gitsuite.features.branch`, is different in kind: it never
-blanks a segment, it only degrades a *click action* -- `git_clickable`'s
+`gitsuite.features.branch` is not in this list (it is under "Optional
+integrations"), and it is different in kind: it never blanks a segment, it only
+degrades a *click action* -- `git_clickable`'s
 left click switches branches via gitsuite.nvim's own picker
 (pickers.nvim-aware, fires `GitsuiteBranchSwitched`) when present, and falls
 back to a bare `vim.ui.select` over the local branch list otherwise.

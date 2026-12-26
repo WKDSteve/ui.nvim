@@ -21,7 +21,7 @@ How to set the parts up is in [configuration.md](configuration.md).
 | **Saved layout** | The segment order written by "Save current layout" in a segment's right-click menu; it is applied at every start until cleared. Without saving, added or removed segments last for the session. | [modules.md](modules.md#hover-tooltip-and-the-manage-this-module-menu) |
 | **Chip** | A filled block in the tabline or statusline; in the tabline, one chip per buffer. | [BINDINGS.md](BINDINGS.md#tabline-mouse) |
 | **Tabline style** | How neighbouring chips are separated: `rounded_chip` (default), `chip` or `divider`. | [configuration.md](configuration.md#tabline-styles) |
-| **Pinned tab** | A buffer chip that stays ahead of the unpinned ones, stays visible when the bar overflows and is left out of bulk closes. Not kept across a restart. | [BINDINGS.md](BINDINGS.md#pinning) |
+| **Pinned tab** | A buffer chip that stays ahead of the unpinned ones, stays visible when the bar overflows and is left out of bulk closes. ui.nvim does not keep it across a restart (sessions.nvim can restore it). | [BINDINGS.md](BINDINGS.md#pinning) |
 | **Winbar** | The line above a window. ui.nvim owns the write (`ui.winbar.set`); another plugin, typically breadcrumbs, produces the string. | [scope.md](scope.md) |
 | **Breadcrumbs** | The statusline segment with the repo-relative path and the symbol at the cursor. The LSP half comes from my.nvim when installed, otherwise Tree-sitter is used. | [modules.md](modules.md) |
 
