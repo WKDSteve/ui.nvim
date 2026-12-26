@@ -17,7 +17,8 @@
 --- with just the keys the file owns.
 ---
 --- Ours is not worthless: what lies at the default location and is no state file
---- (broken by hand, say) is copied beside itself first (`lib.nvim.fs.may_replace`:
+--- (broken by hand, say), and a state file holding a value the module would drop
+--- (`intact`), is copied beside itself first (`lib.nvim.fs.may_replace`:
 --- `<path>.corrupt`, `.corrupt.2`, ...). One that cannot be read or copied is
 --- neither replaced nor deleted.
 
@@ -37,6 +38,7 @@ local M = {}
 ---@field max_bytes integer            # a larger file is not ours and is not read into memory
 ---@field label string                 # names the file in messages: "ui.nvim <label> state file"
 ---@field hint? string                 # appended to the refusal messages
+---@field intact? fun(decoded: table): boolean # false: a save would lose something, so copy it first
 
 ---@class Ui.StateFile
 ---@field read fun(path: string): table|nil, string|nil  # the second: why a file that is there cannot be read
@@ -142,7 +144,7 @@ function M.new(spec)
           return false
         end
       end
-      return true
+      return spec.intact == nil or spec.intact(decoded)
     end
     if found then
       local safe, backup, err = may_replace(path, is_state)

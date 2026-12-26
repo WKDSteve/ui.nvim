@@ -102,6 +102,9 @@ local file = require("ui.util.state_file").new({
     return M.default_path()
   end,
   own_keys = OWN_KEYS,
+  intact = function(decoded)
+    return vim.deep_equal(sanitize(decoded) or {}, decoded)
+  end,
   max_bytes = MAX_BYTES,
   label = "sticky",
   hint = " (point `state_file` elsewhere)",

@@ -417,6 +417,8 @@ in `order`/`modules`:
   `write`/`remove` refuse to touch a file that is not one this module wrote.
   At the default location such a file is copied to
   `statusline_order.json.corrupt` (then `.corrupt.2`, ...) and then replaced.
+  A saved order with an entry that is no name is copied the same way before it
+  is written over.
 
 Both are implemented once, centrally, not per module: `ui.statusline.render
 .generate()` wraps any segment that has no click region of its own in the

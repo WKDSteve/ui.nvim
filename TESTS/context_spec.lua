@@ -1073,6 +1073,20 @@ describe("ui.context", function()
         assert.equals("3 (lua 4)", context.describe_max_lines())
       end)
 
+      it("copies a file whose invalid values the next save would drop", function()
+        vim.fn.mkdir(vim.fs.dirname(file), "p")
+        local text = '{"max_level":9,"lines":{"lua":4,"markdown":-1}}'
+        vim.fn.writefile({ text }, file)
+        context.setup({ persist = true, state_file = file })
+        context.set_max_level(2)
+        assert.same({ max_level = 2, lines = { lua = 4 } }, read_saved())
+        assert.is_not_nil(vim.uv.fs_stat(file .. ".corrupt"), "a copy was made")
+        assert.same({ text }, vim.fn.readfile(file .. ".corrupt"))
+        assert.is_truthy(notified[1].msg:find(".corrupt", 1, true), "and says where")
+        context.set_max_level(3)
+        assert.is_nil(vim.uv.fs_stat(file .. ".corrupt.2"), "what was written needs no copy")
+      end)
+
       it("creates the missing state directory", function()
         context.setup({ persist = true, state_file = file })
         assert.equals(0, vim.fn.isdirectory(vim.fs.dirname(file)))
@@ -1130,6 +1144,16 @@ describe("ui.context", function()
           assert.is_truthy(notified[1].msg:find("cannot be read", 1, true))
           denied = false
           assert.same({ max_level = 2, lines = { markdown = 2, lua = 4 } }, read_saved())
+        end)
+
+        it("is named by `:UI sticky status` before anything was saved", function()
+          require("ui.bindings.usrcmds").setup()
+          vim.cmd("UI sticky status")
+          assert.is_truthy(notified[#notified].msg:find("could not be read", 1, true))
+          denied = false
+          context.set_max_level(3)
+          vim.cmd("UI sticky status")
+          assert.is_nil(notified[#notified].msg:find("could not be read", 1, true))
         end)
 
         it("does not bring its values back after a reset", function()

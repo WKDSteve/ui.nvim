@@ -819,6 +819,18 @@ describe("ui.statusline.state", function()
     assert.same({ "mode", "%=", "cwd" }, saved.order)
   end)
 
+  it("copies a saved order with an entry it would drop before writing over it", function()
+    local path, cleanup = tmp_path()
+    local text = '{"order":["mode",5,"cwd"]}'
+    vim.fn.writefile({ text }, path)
+    local ok, err, backup = state.write({ "mode", "cwd" }, path)
+    local kept = backup and vim.fn.readfile(backup)
+    pcall(vim.fn.delete, path .. ".corrupt")
+    cleanup()
+    assert.is_true(ok, err)
+    assert.same({ text }, kept)
+  end)
+
   it("remove() deletes a file this module wrote", function()
     local path = tmp_path()
     state.write({ "mode" }, path)

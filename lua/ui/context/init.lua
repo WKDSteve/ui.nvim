@@ -1953,6 +1953,12 @@ function M.describe_overrides()
   return table.concat(parts, ", ")
 end
 
+---Whether the state file is there but could not be read, so what it holds is not applied yet.
+---@return boolean
+function M.is_unread()
+  return cfg.persist and saved_unread
+end
+
 ---Whether `depth` / `lines` changes are written to the state file.
 ---@return boolean
 function M.is_persisting()

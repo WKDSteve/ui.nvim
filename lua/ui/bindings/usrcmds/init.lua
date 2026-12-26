@@ -350,14 +350,20 @@ local function ui_sticky(args)
 
   if action == "status" then
     local changed = context.describe_overrides()
+    local unread = context.is_unread()
+        and (" -- the saved settings in %s could not be read and are not applied"):format(
+          context.state_path()
+        )
+      or ""
     notify.info(
       prefix(
         ICON.context,
-        ("Sticky context %s -- depth %d (deepest Markdown heading), lines %s%s"):format(
+        ("Sticky context %s -- depth %d (deepest Markdown heading), lines %s%s%s"):format(
           context.is_enabled() and "on" or "off",
           cfg.headings.max_level,
           context.describe_max_lines(),
-          changed and (" -- set by command: %s, %s"):format(changed, kept()) or ""
+          changed and (" -- set by command: %s, %s"):format(changed, kept()) or "",
+          unread
         )
       )
     )
