@@ -48,6 +48,7 @@ return {
     surface = { "command:UI theme", "command:UI picker", "command:UI toggle" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet: TESTS/theme_spec.lua runs headless.
   {
     id = "ui.transparency",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
@@ -66,6 +67,7 @@ return {
     title = "Confirm dialogs mark the hotkey letter or digit of each button",
     docs = "docs/modules.md",
   },
+  -- No feature sheet: TESTS/kit_preset_cmd_spec.lua and kit_playground_spec.lua run headless.
   {
     id = "ui.kit-presets",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
@@ -73,6 +75,7 @@ return {
     surface = { "command:UI kit-preset", "command:UI kit-playground" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet: TESTS/notify_spec.lua runs headless.
   {
     id = "ui.notify",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
@@ -80,6 +83,7 @@ return {
     surface = { "command:UI notify" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet: TESTS/keys_spec.lua runs headless.
   {
     id = "ui.keys",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
@@ -87,6 +91,7 @@ return {
     surface = { "command:UI keys" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet: TESTS/context_spec.lua runs headless.
   {
     id = "ui.sticky",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
@@ -94,6 +99,7 @@ return {
     surface = { "command:UI sticky" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet: TESTS/windowpicker_spec.lua runs headless.
   {
     id = "ui.winpick",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
@@ -101,6 +107,7 @@ return {
     surface = { "command:UI winpick" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet: TESTS/zen_spec.lua runs headless.
   {
     id = "ui.zen",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
@@ -108,6 +115,7 @@ return {
     surface = { "command:UI zen" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet: TESTS/colorpicker_spec.lua runs headless.
   {
     id = "ui.colorpicker",
     perf = "skip:starts no process of its own; a yank to + goes through the clipboard provider of Neovim",
@@ -115,6 +123,7 @@ return {
     surface = { "command:UI color" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet: TESTS/screenkey_spec.lua and screenkey_subscribe_spec.lua run headless.
   {
     id = "ui.screenkey",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
