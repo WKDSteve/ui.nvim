@@ -10,9 +10,9 @@ module from scratch, the way `docs/examples/personal-statusline-example.lua`
 does for `mode`/`git`/`cursor`, stays exactly as possible as before this page
 existed.
 
-`:UI modules` prints the same list from inside Neovim, read from
-[`lua/ui/statusline/catalog.lua`](../lua/ui/statusline/catalog.lua) — this
-page and that command can't drift apart, they're the same data.
+`:UI modules` lists the same segments from inside Neovim, read from
+[`lua/ui/statusline/catalog.lua`](../lua/ui/statusline/catalog.lua). This page
+is written by hand and says more than the catalog does.
 
 ---
 
@@ -38,11 +38,11 @@ needed unless you want to override how it renders.
 | --- | --- | --- | --- |
 | `mode` | Current Vim mode, as a filled colour chip | — | default, minimal, lsp, blocks |
 | `file` | File name and devicon | — | default |
-| `git` | Branch name plus added/changed/removed counts | gitsigns.nvim | default, minimal, blocks |
+| `git` | Branch name plus added/changed/removed counts | gitsigns.nvim | default, minimal, lsp, blocks |
 | `lsp_msg` | Live LSP progress message (hidden below 120 columns) | — | default |
 | `diagnostics` | Per-severity error/warn/hint/info counts | — | default, minimal, lsp, blocks |
 | `lsp` | Name of the attached LSP client | — | default, minimal, lsp, blocks |
-| `cwd` | Current working directory's basename (hidden below 85 columns) | — | default, minimal |
+| `cwd` | Current working directory's basename (hidden below 85 columns) | — | default, minimal, lsp |
 | `cursor` | Line/column position | — | default, minimal, lsp, blocks |
 
 ```lua
@@ -78,7 +78,7 @@ modules = {
 | `filetree_cwd_mode` | filetree.nvim's cwd-mode badge (`PROJECT`/`LOCK`/`MANUAL`/…), as a filled capsule; `opts.history = true` adds a 3-dot mode/root trail | filetree.nvim | `ui.statusline.modules.filetree_cwd_mode` |
 | `undo_depth` | Undo steps available on the current branch, plus a glyph if the undo tree has branched | — | `ui.statusline.modules.undo_depth` |
 | `search_count` | `[current/total]` match position while `hlsearch` is active | — | `ui.statusline.modules.search_count` |
-| `tasks_counter` | Open tasks of the project in the cwd, read from the wkdbook task vault, e.g. `"T:7"` (`breakdown = true`: `"T:7 P1:2 B:1"`) | a task vault (optional) | `ui.statusline.modules.tasks_counter` |
+| `tasks_counter` | Open tasks of the project in the cwd, read from the task vault (`tasks-vault`), e.g. `"T:7"` (`breakdown = true`: `"T:7 P1:2 B:1"`) | a task vault (optional) | `ui.statusline.modules.tasks_counter` |
 | `diagnostics_sparkline` | A 20-glyph density row showing WHERE diagnostics sit in the buffer, not just how many | — | `ui.statusline.modules.diagnostics_sparkline` |
 | `macro_counter` | Live keystroke count for the macro currently recording, e.g. `"@a · 23"` | — | `ui.statusline.modules.macro_counter` |
 | `showcmd` | The pending key sequence (`'showcmd'`), e.g. `"2d"`; takes `'showcmdloc'` only while the key is in the active `order` | — | `ui.statusline.modules.showcmd` |
@@ -88,7 +88,7 @@ modules = {
 | `testing_verdict` | The last test run of the buffer's project, e.g. `"test: ✓ 42"` or `"test: ✗ 3"`; drawn again when a run started from the editor ends | testing.nvim | `ui.statusline.modules.testing_verdict` |
 | `recommender_badge` | Count of recommender.nvim alias suggestions open for the current buffer, e.g. `"3 alias suggestions open for this file"` | recommender.nvim | `ui.statusline.modules.recommender_badge` |
 | `learn_plan_viewer_badge` | Progress of the nvim config's `:LearnPlanViewer`, e.g. `"Woche 3/12 · 5 Checks"`; empty until a week was opened | the nvim config | `ui.statusline.modules.learn_plan_viewer_badge` |
-| `session_status` | sessions.nvim's active session name, with a dirty marker (` *`) when the window/buffer layout changed since the last save or load | sessions.nvim | `ui.statusline.modules.session_status` |
+| `session_status` | sessions.nvim's active session name, with a dirty marker (` *`) when the window/buffer layout changed since the last save or load (the marker needs sessions.nvim's autosave) | sessions.nvim | `ui.statusline.modules.session_status` |
 | `sandbox_ambient` | sandbox.nvim's ambient container summary, e.g. `"docker (2/5)"` | sandbox.nvim | `ui.statusline.modules.sandbox_ambient` |
 | `gitsuite_conflict` | gitsuite.nvim's ambient merge-conflict indicator, e.g. `"MERGE 2"` | gitsuite.nvim | `ui.statusline.modules.gitsuite_conflict` |
 | `terminal_count` | terminal.nvim's terminals: the current one with the project's count, e.g. `"build (3)"`, or just the count, e.g. `"2 terminals"` | terminal.nvim | `ui.statusline.modules.terminal_count` |
@@ -113,7 +113,7 @@ severity present there. An empty slice renders in the same neutral colour
 something".
 
 `tasks_counter` counts the open tasks of the project in the cwd and shows
-them as `T:7`. The data is the wkdbook task vault -- one Markdown file per
+them as `T:7`. The data is the task vault -- one Markdown file per
 task under `<area>/ROADMAP/tasks/`, plus a generated `<area>/ROADMAP/TASKS.md`
 overview -- read directly as files, so it needs neither the nvim-config task
 engine nor any other plugin. Without a vault, or without an area folder for
@@ -177,20 +177,21 @@ Both are covered by `TESTS/statusline_showcmd_spec.lua`, which types a real
 aggregated across sessions — a `sessions.nvim`-based cross-session total is
 a possible follow-up, not built here.
 
-`github_stats_badge` resolves the current buffer's repo from its `git
-remote get-url origin` (cached per directory) and only shows anything when
+`github_stats_badge` resolves the current buffer's repo from its `origin` URL
+(read from `.git/config`, git runs only when the file cannot say; cached per
+directory) and only shows anything when
 that repo is one `github_stats.nvim.config.get_repos()` actually tracks —
 personal and low-utility by design, not something a generic statusline
 plugin could offer.
 
 `runtime_analysis_ampel` renders nothing until at least one plugin has a
 runtime-analysis.telemetry instance (`known_namespaces()` non-empty), then
-turns red if any instrumented function called today has ever errored, or
-yellow if none have errored but one runs noticeably slow today (lifetime
-mean call time above 50ms) — otherwise green. "Today" is the closest
-proxy this data supports: telemetry aggregates calls rather than
-timestamping each one, so this reads `Data.days[today]` for which functions
-were active, not a true "this second" signal.
+turns red if a recently called instrumented function has errored, yellow if
+none has but one has a mean call time above 50ms, otherwise green. For a
+namespace with an instance in this session it reads that instance's report of
+the last day; for one without, the functions active today (`Data.days[today]`)
+with their lifetime errors and mean, because telemetry aggregates calls rather
+than timestamping each one.
 
 `filetree_cwd_mode`'s `opts.history = true` appends the last 3
 `(mode, root)` badges as small dots after the usual capsule — filled for
@@ -288,7 +289,7 @@ its own `threshold`/`custom_aliases`/`blacklist`, so this always agrees with
 what `:Recommender` itself would report; no separate config to keep in
 sync. The result is cached per buffer by `nvim_buf_get_changedtick`, so
 editing invalidates it but an unrelated redraw does not re-scan the buffer.
-The badge is empty until recommender.nvim is loaded (its `setup()`), which this
+The badge is empty until recommender.nvim is loaded, which this
 segment never does itself; from then on it fetches the plugin's component.
 
 `breadcrumbs` is coloured by the current mode band, which takes one extra
@@ -347,7 +348,7 @@ return clickable.wrap(primitives.diagnostics, {
 | Key | Shows | Needs | Source |
 | --- | --- | --- | --- |
 | `diagnostics_clickable` | `diagnostics`, plus a left click jumps to the next one and shows its message (`vim.diagnostic.jump()`) | — | `ui.statusline.modules.diagnostics_clickable` |
-| `git_clickable` | `git`, plus a left click switches branches (`gitsuite.features.branch.switch()` when gitsuite.nvim is loaded, a bare `vim.ui.select` over local branches otherwise) and a right click opens a `ui.contextmenu` (switch / copy branch name / details). Both act on the repository of the buffer (the branch shown), also when the cwd is another one; there the switch is always the bare picker, gitsuite knows the cwd only | gitsigns.nvim for the text; a `git` executable on `$PATH` for the clicks; gitsuite.nvim optionally, for the picker | `ui.statusline.modules.git_clickable` |
+| `git_clickable` | `git`, plus a left click switches branches (`gitsuite.features.branch.switch()` when gitsuite.nvim is installed (the click requires it, which loads it under a lazy loader), a bare `vim.ui.select` over local branches otherwise) and a right click opens a `ui.contextmenu` (switch / copy branch name / details). Both act on the repository of the buffer (the branch shown), also when the cwd is another one; there the switch is always the bare picker, gitsuite knows the cwd only | gitsigns.nvim for the text; a `git` executable on `$PATH` for the clicks; gitsuite.nvim optionally, for the picker | `ui.statusline.modules.git_clickable` |
 | `variant` | Active statusline variant name; a left click opens a quick-switch menu over `ui.config.variants.list()`, then runs `:UI variant <name>` | — | `ui.statusline.modules.variant` |
 
 Wiring is identical to any other standalone module — the key in `order`, a
@@ -515,10 +516,11 @@ the two you are getting, under "Optional integrations".
 
 ## Where a sibling's segment is built
 
-Ten sibling plugins feed segments here, and they split into two shapes.
+Ten sibling plugins and the nvim config feed segments here, and they split into
+two shapes.
 
-**The sibling ships the component; this plugin places it.** Nine of the
-ten, each a ~20-24-line adapter here:
+**The sibling ships the component; this plugin places it.** Eight of the
+plugins and the nvim config, each a short adapter here:
 
 | Segment | Provided by |
 | --- | --- |
@@ -532,7 +534,7 @@ ten, each a ~20-24-line adapter here:
 | `casedesk` | `casedesk.statusline` |
 | `gitsuite_conflict` | `gitsuite.statusline` |
 
-Four of those six used to be built here instead — 494 lines reaching into
+Four of these used to be built here instead — 494 lines reaching into
 `recommender.config`, `github_stats.analytics`, `casedesk.resolve/meta/sla`
 and so on, with each plugin's own design decisions restated in this
 repository and no test in theirs to hold them. They moved to the plugins
@@ -540,17 +542,18 @@ that own the data (cross-feature report, finding E). Each ships a
 `docs/statusline.md` covering lualine, heirline and the native statusline
 as well, so the component is not ui.nvim-specific.
 
-A sibling need not load its component by itself. `recommender_badge` and
-`session_status` fetch it as soon as the plugin is loaded
-(`ui.statusline.utils.component`). Three segments stay empty until the
-component is loaded, because drawing it costs more than a segment should
-start unasked: `sandbox_ambient` runs `docker ps`/`podman ps` every few
-seconds, `runtime_analysis_ampel` reads the telemetry files every few
-seconds, `github_stats_badge` reads the stored history of the repo. To have
-one of them, load its component after the plugin's `setup()`, e.g.
-`require("sandbox.statusline")`.
+A sibling need not load its component by itself. `recommender_badge`,
+`session_status` and `testing_verdict` fetch it as soon as the plugin is loaded.
+Some segments only read a component that is already loaded: `sandbox_ambient`
+(it runs `docker ps`/`podman ps` every few seconds), `runtime_analysis_ampel`
+(reads the telemetry files every few seconds), `github_stats_badge` (reads the
+stored history of the repo) and `casedesk` stay empty until something requires
+the component, e.g. `require("sandbox.statusline")` after the plugin's
+`setup()`. `gitsuite_conflict` reads the same way; gitsuite.nvim's `setup()`
+loads its component itself.
 
-**This plugin builds it, from a documented API.** One of the seven:
+**This plugin builds it, from a documented API.** `terminal_count` words
+`terminal.summary()` (above), and the other one is `filetree_cwd_mode`:
 
 `filetree_cwd_mode` calls `filetree.feature("cwd_mode").badge()` — the
 external-statusline API filetree.nvim documents for exactly this, next to
@@ -563,7 +566,7 @@ rather than a filetree concept.
 That one is deliberately **not** moved. Pushing it into filetree.nvim would
 make that plugin depend on this one's palette and separator vocabulary and
 emit ui.nvim-specific statusline syntax — coupling in the wrong direction.
-The line count made it look like the other four; the call sites do not.
+The line count made it look like the four moved ones; the call sites do not.
 
 The pattern that beats both, where it applies: `plugin_progress` reads
 `lib.nvim.progress`'s shared registry and names no plugin at all, so a new

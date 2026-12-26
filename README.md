@@ -54,7 +54,7 @@ config, and replaced the coupling to NvChad and base46 symbol by symbol from the
 > badge, a weekly-views badge, a health ampel, an alias-suggestion count, the
 > active session name, an ambient container summary); none is a dependency,
 > and the segment is simply absent without it. The full list, with the exact
-> wiring snippet for each, is [docs/modules.md](docs/modules.md).
+> wiring shape, is [docs/modules.md](docs/modules.md).
 >
 > **[my.nvim](https://github.com/WKDSteve/my.nvim)** — the winbar's actual content owner. `ui.winbar.set()` is the
 > frame's scheduled, window-validity-checked write; my.nvim's breadcrumbs
@@ -71,10 +71,10 @@ config, and replaced the coupling to NvChad and base46 symbol by symbol from the
 > the shared UI toolkit roughly twenty sibling plugins build their prompts,
 > confirmations and right-click menus on top of — every one of them through a
 > `pcall`, so ui.nvim stays a soft dependency on their side too. `ui.kit` and
-> `ui.contextmenu` are documented in [modules.md](docs/modules.md)'s
-> "Building your own module" pointers and in their own module headers under
-> [`lua/ui/kit/`](lua/ui/kit/) and
-> [`lua/ui/contextmenu/`](lua/ui/contextmenu/).
+> `ui.contextmenu` re-export lib.nvim's modules (see
+> [The kit lives in lib.nvim](docs/modules.md#the-kit-lives-in-libnvim)); the
+> context menu is described in
+> [`lua/ui/contextmenu/`](lua/ui/contextmenu/README.md).
 
 ---
 
@@ -96,6 +96,17 @@ config, and replaced the coupling to NvChad and base46 symbol by symbol from the
 `lazy = false` rather than an event: this plugin owns `vim.o.statusline` and
 `vim.o.tabline`, so deferring it leaves the previous owner's frame on screen
 until the trigger fires.
+
+`setup()` does not draw the frame by itself: it registers keymaps, commands and
+the opt-in surfaces. The statusline and tabline appear once your config
+assembles them and calls both renderers' `enable()` (see
+[`ui.config.setup()`](docs/configuration.md#uiconfigsetup)):
+
+```lua
+local assembled = require("ui.config").setup({})
+require("ui.statusline.render").enable(assembled.ui.statusline)
+require("ui.tabline.render").enable(assembled.ui.tabline)
+```
 
 `setup()` takes no required options — `{ all = true }` turns on the keymaps
 and the `:UI` command, `setup()` with no argument turns nothing on (the
