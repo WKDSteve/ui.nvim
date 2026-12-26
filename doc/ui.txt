@@ -60,11 +60,12 @@ not replace whatever else a distribution bundle also installed (Mason,
 which-key, Treesitter, Telescope, and so on all needed their own separate
 plugin specs in that host once NvChad's own bundle stopped providing them).
 
-Soft, each blanking only its own statusline segment: `nvim-web-devicons`,
-`gitsigns.nvim`, a case-folder plugin, `filetree.nvim`, `github_stats.nvim`,
+Soft, each blanking only its own statusline segment: `gitsigns.nvim`, a
+case-folder plugin, `filetree.nvim`, `github_stats.nvim`,
 `runtime-analysis.nvim`, `recommender.nvim`, `sessions.nvim`, `sandbox.nvim`,
-`lazy.nvim`. `:checkhealth ui` reports each of them separately; the full
-table with links is docs/requirements.md.
+`lazy.nvim`. Without `nvim-web-devicons` a generic file glyph is shown.
+`:checkhealth ui` reports them; the full table with links is
+docs/requirements.md.
 
 ==============================================================================
 3. SETUP                                                        *ui-setup*
@@ -228,7 +229,8 @@ the long form of each row.
 :UI modules
     List every catalogued statusline segment (built into the "default"
     theme, or a standalone module), what each shows, what it needs, and
-    which shipped presets already use it. Same data as docs/modules.md.
+    which shipped presets already use it. docs/modules.md is written by
+    hand and says more.
 
                                                               *:UI-progress*
 :UI progress
@@ -377,9 +379,11 @@ plugin owns its own render entrypoint (step 4), that is no longer the only
 chance: `:UI variant {name}` switches it at runtime.
 
     default   full-featured, closest to the historical NvChad default
-    minimal   cursor, working directory, progress -- nothing else
+    minimal   mode, git, working directory, diagnostics, LSP client, cursor,
+              progress -- no file name, LSP or plugin progress
     lsp       LSP-aware breadcrumbs plus the enhanced segments
-    blocks    "lsp"'s segments, drawn as gen_block chips
+    blocks    "lsp"'s segments without progress and cwd; mode and cursor are
+              drawn as gen_block chips
 
 An unknown name falls back to `default` with a notification rather than
 throwing. |:checkhealth| reports the boot-time default, whether it is
