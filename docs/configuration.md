@@ -235,12 +235,12 @@ answers for one name):
 |---|---|---|---|
 | Lua | `function_declaration`/`function_definition`, `if`/`elseif`/`else`, `for`, `while`, `repeat`, `do` | table constructors (`{ ... }`; the old bare `struct` pattern took them for structs) | parser (spec) |
 | Markdown | `section`, i.e. the heading chain (see above) | fenced code, lists, quotes | parser (spec) |
-| Rust | `function_item`, `impl_item`, `trait_item`, `struct_item`, `enum_item`, `mod_item`, `if`/`for`/`while`/`loop`/`match` expressions, `match_arm`, `else_clause` | calls, closures, struct literals, `x?` (`try_expression`) | parser (spec) |
+| Rust | `function_item`, `impl_item`, `trait_item`, `struct_item`, `union_item`, `enum_item`, `mod_item`, `if`/`for`/`while`/`loop`/`match` expressions, `match_arm`, `else_clause` | calls, closures, struct literals, `x?` (`try_expression`) | parser (spec) |
 | Python | `function_definition`, `class_definition`, `if`/`elif`/`else`, `for`, `while`, `with`, `try`/`except`/`finally`, `match`/`case` | decorators, comprehensions, lambdas | parser (spec) |
-| Go | `function_declaration`, `method_declaration`, `func_literal`, `if`, `for`, `switch`/`select` and their `case`s, `type_declaration` | calls, composite literals | grammar (spec) |
+| Go | `function_declaration`, `method_declaration`, `func_literal`, `if`, `for`, `switch` and its `case`s, the `case`s of a `select` (not the `select {` line itself), `type_declaration` | calls, composite literals | grammar (spec) |
 | Java | `class`/`interface`/`enum`/`record`, `method_declaration`, `constructor_declaration`/`compact_constructor_declaration`, `if`, `for`/enhanced `for`, `while`, `do`, `switch`, `try`/`catch`/`finally` | `method_invocation`, lambdas; no `else` node exists, so inside an `else { }` the `if` line stays pinned | grammar (spec) |
 | C# | `class`/`struct`/`interface`/`enum`/`record`, `namespace`, `method`, constructor/destructor, `if`, `for`/`foreach`, `while`, `switch` and its sections, `try`/`catch`/`finally` | invocations, lambdas, properties; the `else` limit as in Java | grammar (spec) |
-| JavaScript, TypeScript | `function`/`method`/`class` declarations, `arrow_function`, `function_expression`, `if`, `for`, `while`, `switch`/`case`, `try`/`catch`/`finally`; TypeScript also `interface`, `enum`, `namespace` | `call_expression`; the `else` limit as in Java | grammar (spec) |
+| JavaScript, TypeScript | `function`/`method`/`class` declarations, `arrow_function`, `function_expression`, `if`/`else`, `for`, `while`, `switch`/`case`, `try`/`catch`/`finally`; TypeScript also `interface`, `enum`, `namespace` | `call_expression` | grammar (spec) |
 | Kotlin | `function_declaration`, `class_declaration`, `secondary_constructor`, `if`/`when` expressions and the `when` branches, `for`, `while`, `do_while_statement`, `catch_block` | lambdas, calls, `try_expression` (so a `try {` line is not pinned, its `catch` is); the `else` limit as in Java | grammar (spec) |
 | Bash | `function_definition`, `if`, `elif`, `else`, `for`, `c_style_for_statement`, `while`, `case` and its items | subshells, `{ ...; }` groups | grammar (spec) |
 | Zsh | not checked against a parser: none is installed here, and Neovim does not resolve `zsh` to `bash`, so a Zsh file pins nothing until a Zsh parser is installed; nvim-treesitter's Zsh queries do not name `elif_clause` | | queries |
@@ -280,9 +280,10 @@ raw source: each takes its level's `@markup.heading.N.markdown` colours (through
 a full-width band in that level's background (`UiContextH1Row`..`UiContextH6Row`),
 and a level icon over the `#` marker. The icon is as wide as the marker it covers,
 so the text keeps its source columns and deeper levels indent by their level.
-A heading is an ATX one as CommonMark has it -- up to three spaces of indent, and
-an empty `##` counts -- and the level cap and the drawing read it the same way,
-so an indented heading is both capped and drawn, with the icon on its `#`.
+Only ATX headings are drawn this way, as CommonMark has them -- up to three
+spaces of indent, and an empty `##` counts; the level cap reads them the same way,
+so an indented heading is both capped and drawn, with the icon on its `#`. A
+Setext heading is capped too, but drawn as plain text.
 `headings = false` (or `{ enable = false }`) draws the raw lines as before;
 `headings = { icons = false }` keeps the `#`s and only colours the line;
 `headings = { icons = { "1", "2", "3", "4", "5", "6" } }` sets one glyph per level.
