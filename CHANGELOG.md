@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Zen: closing no longer puts the old buffer back over one the origin window was given meanwhile.
 - Tabline "Close others" / "to the left" / "to the right": declining the discard question returns to the buffer it was asked from.
 - Statusline diagnostics click: with a statusline per window the jump happens in the clicked window.
 - Slot editor: a `style` the list cannot show (an override table, another preset) is kept when a slot is changed.
