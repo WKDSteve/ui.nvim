@@ -65,6 +65,34 @@ M.STATUSLINE_VARIANT = "default"
 -- Config Assembly
 -- ============================================================================
 
+---The variant `setup()` was asked for.
+---@param opts table
+---@return table|string|nil wanted `opts.variant`, else `opts.statusline.variant` (the name in `ui.config.DEFAULTS`)
+local function wanted_variant(opts)
+  if opts.variant ~= nil then
+    return opts.variant
+  end
+  local statusline = opts.statusline
+  if statusline == nil then
+    return nil
+  end
+  if type(statusline) ~= "table" then
+    notify.warn("[ui.config] opts.statusline must be a table, got " .. type(statusline))
+    return nil
+  end
+  for key in pairs(statusline) do
+    if key ~= "variant" then
+      notify.warn(
+        string.format(
+          "[ui.config] Unknown setup() key 'statusline.%s' (expected: variant) -- ignored",
+          tostring(key)
+        )
+      )
+    end
+  end
+  return statusline.variant
+end
+
 --- Bringing your own variant, two ways:
 ---
 ---   * `opts.variant` as a TABLE is used directly, anonymously -- the same
@@ -84,13 +112,14 @@ M.STATUSLINE_VARIANT = "default"
 ---@param opts table
 ---@return table
 local function load_statusline_config(opts)
-  if type(opts.variant) == "table" then
+  local wanted = wanted_variant(opts)
+  if type(wanted) == "table" then
     _current_variant_name = nil
-    return opts.variant
+    return wanted
   end
 
   local variants = require("ui.config.variants")
-  local name = (type(opts.variant) == "string" and opts.variant) or M.STATUSLINE_VARIANT
+  local name = (type(wanted) == "string" and wanted) or M.STATUSLINE_VARIANT
   local resolved = variants.resolve(name)
 
   if not resolved then
@@ -116,7 +145,7 @@ end
 --- nothing here validates the *shape* of `theme`/`tabline`/`variant` beyond
 --- "is it a table", a misspelled key would otherwise silently vanish with no
 --- error and no visible effect beyond "my override didn't apply".
-local KNOWN_SETUP_KEYS = { theme = true, tabline = true, variant = true }
+local KNOWN_SETUP_KEYS = { theme = true, tabline = true, variant = true, statusline = true }
 
 --- Merge a host override over a default table. `lib.lua.config.deep_merge`,
 --- not `vim.tbl_deep_extend`: the latter keeps a subtable that exists only in
@@ -171,7 +200,7 @@ function M.assemble(user_opts)
     if not KNOWN_SETUP_KEYS[key] then
       notify.warn(
         string.format(
-          "[ui.config] Unknown setup() key '%s' (expected one of: theme, tabline, variant) -- ignored",
+          "[ui.config] Unknown setup() key '%s' (expected one of: theme, tabline, statusline, variant) -- ignored",
           tostring(key)
         )
       )

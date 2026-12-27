@@ -100,6 +100,16 @@ describe("ui.config", function()
     cfg.STATUSLINE_VARIANT = saved
   end)
 
+  it("reads the documented statusline.variant, and opts.variant before it", function()
+    cfg.setup({ statusline = { variant = "lsp" } })
+    assert.equals("lsp", cfg.get_variant())
+    cfg.setup({ statusline = { variant = "lsp" }, variant = "minimal" })
+    assert.equals("minimal", cfg.get_variant())
+    cfg.setup({ statusline = {} })
+    assert.equals("default", cfg.get_variant())
+    cfg.setup()
+  end)
+
   it("has all four documented presets on disk", function()
     for _, variant in ipairs({
       "default",

@@ -54,7 +54,13 @@ statusline/theme *configuration table*, it does not act on it. See
 
 ### 1. Pick a statusline variant
 
-In `lua/ui/config/init.lua`:
+```lua
+require("ui.config").setup({ statusline = { variant = "lsp" } })
+```
+
+`variant = "lsp"` at the top level does the same and wins when both are given. Without either, the shipped default
+applies, which a fork changes in
+`lua/ui/config/init.lua`:
 
 ```lua
 ---@type Ui.StatuslineVariant
