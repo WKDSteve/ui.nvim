@@ -95,6 +95,7 @@ function M.on_right_click()
   local ok_pos, pos = pcall(vim.fn.getmousepos)
   local on_winbar = ok_pos and type(pos) == "table" and pos.winid ~= 0 and pos.line == 0
   if on_winbar then
+    local from = vim.api.nvim_get_current_win()
     replay_right_click()
     -- lsp.nvim's breadcrumb opens a menu for the clicked segment itself (only
     -- asked when it is loaded): then the buffer menu stays closed.
@@ -104,6 +105,17 @@ function M.on_right_click()
     end
     local ok_wb, wbuf = pcall(vim.api.nvim_win_get_buf, pos.winid)
     if ok_wb then
+      -- The entries (Save, Delete All, Delete File, ...) act on the current buffer: go to the clicked window,
+      -- as a click in its text does. Not when the winbar's own handler has moved the focus somewhere.
+      if pos.winid ~= from and vim.api.nvim_get_current_win() == from then
+        local mode = vim.fn.mode()
+        if mode == "v" or mode == "V" or mode == "\22" then
+          vim.cmd.exec('"normal! \\<Esc>"')
+        end
+        if not pcall(vim.api.nvim_set_current_win, pos.winid) then
+          return
+        end
+      end
       M.open({ buf = wbuf, mouse = true })
     end
     return
