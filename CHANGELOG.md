@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Slot editor: a `style` the list cannot show (an override table, another preset) is kept when a slot is changed.
 - Context menu from another window's winbar: the menu now goes to that window first, so Save, Delete All or Delete File act on its buffer and not on the current one.
 - Tabline "close all": the buffers are those of the tab it was asked in; switching the tab before the deferred close (a macro, a mapping) closed the other tab's buffers instead.
 - `ui.menu` "Delete All": clears the buffer it asked about. When that buffer was gone by the time of the answer, it cleared whatever the window showed then.

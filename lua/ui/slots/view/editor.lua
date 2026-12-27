@@ -118,6 +118,9 @@ function M.build(kind, values, old)
   local style = values.style
   if style and style ~= "" and style ~= STYLES[1] then
     slot.style = style
+  elseif old and old.style ~= nil and not vim.tbl_contains(STYLES, old.style) then
+    -- an override table or a preset the list does not offer: the sheet showed "(default)" for it
+    slot.style = old.style
   end
   return slot
 end

@@ -1000,6 +1000,23 @@ describe("ui.slots panel and editor", function()
       assert.equals(1, #slots.list())
     end)
 
+    it("keeps a style the list does not offer when another field is changed", function()
+      slots.add({ kind = "yank", text = "a", style = { border = "double" } })
+      local cap = capture()
+      editor.open({ n = 1 })
+      cap.restore()
+      cap.sheet.on_submit({
+        text = "b",
+        register = "",
+        label = "",
+        icon = "",
+        style = "(default)",
+        number = "1",
+      })
+      assert.equals("b", slots.get(1).text)
+      assert.same({ border = "double" }, slots.get(1).style)
+    end)
+
     it("a changed number moves the slot", function()
       slots.add({ kind = "yank", text = "mover" })
       local cap = capture()
