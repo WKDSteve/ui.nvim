@@ -16,6 +16,15 @@ local clickable = require("ui.statusline.utils.clickable")
 --- did.
 ---@return nil
 local function jump_to_next()
+  -- With a statusline per window the segment counts that window's buffer, and a click on it does not focus the window.
+  if vim.o.laststatus ~= 3 then
+    local clicked = vim.fn.getmousepos().winid
+    if clicked ~= 0 and vim.api.nvim_win_is_valid(clicked) then
+      if not pcall(vim.api.nvim_set_current_win, clicked) then
+        return
+      end
+    end
+  end
   local target = vim.diagnostic.jump({ count = 1, on_jump = function() end })
   if not target then
     return

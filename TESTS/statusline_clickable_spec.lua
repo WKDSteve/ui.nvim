@@ -311,6 +311,25 @@ describe("ui.statusline.modules.diagnostics_clickable, left click", function()
     assert.equals(3, line)
   end)
 
+  it("jumps in the window whose statusline was clicked", function()
+    local clicked = vim.api.nvim_get_current_win()
+    vim.cmd("new")
+    local other = vim.api.nvim_get_current_win()
+    local orig_pos, orig_laststatus = vim.fn.getmousepos, vim.o.laststatus
+    vim.o.laststatus = 2
+    vim.fn.getmousepos = function()
+      return { winid = clicked }
+    end
+    vim.g.statusline_winid = clicked
+    local out = require("ui.statusline.modules.diagnostics_clickable")()
+    vim.g.statusline_winid = nil
+    clickable._dispatch(tonumber(out:match("^%%(%d+)@UiSlClick@")), "l", 1)
+    vim.fn.getmousepos, vim.o.laststatus = orig_pos, orig_laststatus
+    local line = vim.api.nvim_win_get_cursor(clicked)[1]
+    vim.api.nvim_win_close(other, true)
+    assert.equals(2, line)
+  end)
+
   it("past the end of the file it starts over", function()
     vim.api.nvim_win_set_cursor(0, { 4, 0 })
     local windows, line = after(click)
