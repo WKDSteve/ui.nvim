@@ -203,6 +203,30 @@ describe("ui.tabline.menu.items", function()
       assert.equals(b, vim.api.nvim_get_current_buf())
     end)
 
+    it(
+      "Close others, declined at the discard question, stays on the buffer it came from",
+      function()
+        vim.api.nvim_set_current_buf(c)
+        vim.bo[c].modified = true
+        local dialog = require("lib.nvim.ui.dialog")
+        local real, asked = dialog.yesno, false
+        dialog.yesno = function(_, _, on_answer)
+          asked = true
+          on_answer(false)
+        end
+        find(menu.items(b), "Close others").cmd()
+        vim.wait(1000, function()
+          return asked
+        end)
+        dialog.yesno = real
+        vim.bo[c].modified = false
+
+        assert.is_true(asked)
+        assert.is_true(vim.api.nvim_buf_is_loaded(a))
+        assert.equals(c, vim.api.nvim_get_current_buf())
+      end
+    )
+
     it("Close to the right closes only what is right of the clicked tab", function()
       find(menu.items(a), "Close to the right").cmd()
 

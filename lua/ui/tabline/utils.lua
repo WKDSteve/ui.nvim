@@ -184,15 +184,16 @@ end
 --- batch, one discard prompt for all the modified ones) over `bufnrs` instead
 --- of the whole tab.
 ---@param bufnrs integer[]
+---@param done? fun(closed: boolean) # forwarded to state.close_bufs
 ---@return nil
-function M.close_bufs(bufnrs)
+function M.close_bufs(bufnrs, done)
   for _, bufnr in ipairs(bufnrs) do
     M.flash(bufnr)
   end
 
   vim.defer_fn(function()
     -- Same pcall guard as `M.close_buffer` above, same reason.
-    local ok, err = pcall(require("ui.bindings.keymaps.tabufline.state").close_bufs, bufnrs)
+    local ok, err = pcall(require("ui.bindings.keymaps.tabufline.state").close_bufs, bufnrs, done)
     if not ok then
       notify.warn("close_bufs failed: " .. tostring(err))
     end

@@ -70,10 +70,18 @@ local function close_set(set, keep)
   if #set == 0 then
     return
   end
-  if vim.tbl_contains(set, api.nvim_get_current_buf()) then
+  local before = api.nvim_get_current_buf()
+  local done
+  if vim.tbl_contains(set, before) then
     state.goto_buf(keep)
+    -- declining the discard question closes nothing, so it must not leave the user on another buffer
+    done = function(closed)
+      if not closed and api.nvim_buf_is_valid(before) and api.nvim_get_current_buf() == keep then
+        state.goto_buf(before)
+      end
+    end
   end
-  utils.close_bufs(set)
+  utils.close_bufs(set, done)
 end
 
 --- Ask for a slot and move `bufnr` there. A bare number is an absolute slot;
