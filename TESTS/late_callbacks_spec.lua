@@ -5,6 +5,8 @@
 
 local state = require("ui.bindings.keymaps.tabufline.state")
 local utils = require("ui.tabline.utils")
+local sections = require("ui.menu.sections")
+local hook = require("lib.nvim.ui.kit.hook")
 
 state.setup()
 
@@ -36,6 +38,7 @@ describe("late callbacks", function()
   end)
 
   after_each(function()
+    hook.set(nil)
     vim.notify = real_notify
     if #api.nvim_list_tabpages() > 1 then
       vim.cmd("silent! tabonly!")
@@ -68,5 +71,33 @@ describe("late callbacks", function()
     assert.is_false(listed(a))
     assert.is_false(listed(b))
     assert.is_true(listed(c))
+  end)
+
+  it("Delete All does not clear another buffer when its own is gone at the answer", function()
+    local other, target = buf("keep me"), buf("delete me")
+    api.nvim_set_current_buf(other)
+    api.nvim_set_current_buf(target)
+    local cfg = vim.deepcopy(require("ui.menu.config").get())
+    cfg.entries.delete_all = true
+    local entry
+    for _, it in ipairs(sections.build(cfg, false)) do
+      if it.name and it.name:find("Delete All", 1, true) then
+        entry = it
+      end
+    end
+    assert.is_not_nil(entry)
+
+    local answered = false
+    hook.set(function()
+      api.nvim_buf_delete(target, { force = true })
+      answered = true
+      return true, true
+    end)
+    entry.cmd()
+    vim.wait(2000, function()
+      return answered and #said > 0
+    end)
+
+    assert.are.same({ "keep me" }, api.nvim_buf_get_lines(other, 0, -1, false))
   end)
 end)

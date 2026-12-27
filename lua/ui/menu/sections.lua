@@ -166,13 +166,22 @@ local function delete_marked(sel)
 end
 
 local function delete_all()
+  -- The buffer the question is about: the window may show another one by the time of the answer.
+  local buf = vim.api.nvim_get_current_buf()
   require("ui.kit").confirm({
     question = "Delete all content in buffer?",
     on_answer = function(yes)
-      if yes then
-        vim.cmd("%d")
-        notify.info("Buffer cleared")
+      if not yes then
+        return
       end
+      if not vim.api.nvim_buf_is_valid(buf) then
+        notify.warn("The buffer is gone, nothing deleted")
+        return
+      end
+      vim.api.nvim_buf_call(buf, function()
+        vim.cmd("%d")
+      end)
+      notify.info("Buffer cleared")
     end,
   })
 end
