@@ -156,19 +156,26 @@ local function teardown()
     pcall(api.nvim_win_close, s.win, true)
   end
   if api.nvim_win_is_valid(s.origin) then
-    -- The buffer may have changed inside zen; follow it, and the cursor.
-    if api.nvim_buf_is_valid(s.buf) and api.nvim_win_get_buf(s.origin) ~= s.buf then
+    -- The buffer may have changed inside zen; follow it, and the cursor. Not when it did not: whatever the
+    -- origin window shows by now was put there meanwhile and stays.
+    if
+      s.buf ~= s.origin_buf
+      and api.nvim_buf_is_valid(s.buf)
+      and api.nvim_win_get_buf(s.origin) ~= s.buf
+    then
       pcall(api.nvim_win_set_buf, s.origin, s.buf)
     end
-    -- Hiding the statusline and the tabline resized the window, which scrolls it. First the old view, then the
-    -- cursor of the box: the text only moves when the cursor went somewhere else.
-    if s.buf == s.origin_buf then
-      pcall(api.nvim_win_call, s.origin, function()
-        vim.fn.winrestview(s.view)
-      end)
-    end
-    if s.cursor then
-      pcall(api.nvim_win_set_cursor, s.origin, s.cursor)
+    if api.nvim_win_get_buf(s.origin) == s.buf then
+      -- Hiding the statusline and the tabline resized the window, which scrolls it. First the old view, then the
+      -- cursor of the box: the text only moves when the cursor went somewhere else.
+      if s.buf == s.origin_buf then
+        pcall(api.nvim_win_call, s.origin, function()
+          vim.fn.winrestview(s.view)
+        end)
+      end
+      if s.cursor then
+        pcall(api.nvim_win_set_cursor, s.origin, s.cursor)
+      end
     end
     pcall(api.nvim_set_current_win, s.origin)
   end
