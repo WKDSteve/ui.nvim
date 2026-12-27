@@ -33,7 +33,12 @@ describe("ui.kit.create_on_missing", function()
     root = vim.fs.normalize(vim.fn.tempname())
     vim.fn.mkdir(root, "p")
     kit.set_dialog_hook(function(kind, opts)
-      seen[#seen + 1] = { kind = kind, choices = opts.choices }
+      local choices = opts.choices
+      -- lib.nvim asks with a `vim.fn.confirm` string since 82339073, with a list before: the labels without their `&`
+      if type(choices) == "string" then
+        choices = vim.split((choices:gsub("&", "")), "\n")
+      end
+      seen[#seen + 1] = { kind = kind, choices = choices }
       return true, answer
     end)
   end)
