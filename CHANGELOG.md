@@ -31,6 +31,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 - Tabline "close all": the buffers are those of the tab it was asked in; switching the tab before the deferred close (a macro, a mapping) closed the other tab's buffers instead.
 - `ui.menu` "Delete All": clears the buffer it asked about. When that buffer was gone by the time of the answer, it cleared whatever the window showed then.
+- `close_n_buffers`: nothing is closed when the current buffer changed while the discard question was open (the batch force-closed from the new one, unsaved text included).
 - The state files of `ui.context` and `ui.statusline`: a broken file at the default location is copied to `<file>.corrupt` (then `.corrupt.2`, ...) before it is replaced or deleted, and a warning names the copy. One that cannot be read or copied is left as it is, and one that could not be read at `setup` is read again before the next save, so its values are not lost.
 - `ui.config.setup({ theme = { transparency = true } })` switches transparency on, and it stays on across colorscheme changes; the option was stored and never applied.
 - `:UI transparency off` after a `:set background` or a second `ColorScheme` event brings the backgrounds back; they stayed stripped until the next `:colorscheme`.

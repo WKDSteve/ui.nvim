@@ -199,13 +199,23 @@ function M.close_n_buffers(n)
 
   -- The shared dialog answers asynchronously: the batch runs from its callback and this
   -- returns nil (nothing closed yet); declining closes nothing.
+  -- The batch starts at the current buffer: a "yes" for that one is none for another.
+  local asked_in, asked_at = vim.api.nvim_get_current_tabpage(), vim.api.nvim_get_current_buf()
   require("lib.nvim.ui.dialog").yesno(
     "Discard changes in modified buffer(s)?",
     "discard",
     function(yes)
-      if yes then
-        run()
+      if not yes then
+        return
       end
+      if
+        vim.api.nvim_get_current_tabpage() ~= asked_in
+        or vim.api.nvim_get_current_buf() ~= asked_at
+      then
+        notify.warn("[ui.tabufline] nothing closed: the current buffer changed meanwhile")
+        return
+      end
+      run()
     end,
     { kind = "danger", title = "Unsaved changes" }
   )

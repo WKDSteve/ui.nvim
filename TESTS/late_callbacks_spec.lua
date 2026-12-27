@@ -4,6 +4,7 @@
 --- meant then, not on whatever is current or open by now.
 
 local state = require("ui.bindings.keymaps.tabufline.state")
+local tabufline = require("ui.bindings.keymaps.tabufline")
 local utils = require("ui.tabline.utils")
 local sections = require("ui.menu.sections")
 local hook = require("lib.nvim.ui.kit.hook")
@@ -99,5 +100,50 @@ describe("late callbacks", function()
     end)
 
     assert.are.same({ "keep me" }, api.nvim_buf_get_lines(other, 0, -1, false))
+  end)
+
+  --- Four buffers, the last one with unsaved text, the first one current.
+  local function four()
+    local x, y, z, m = buf("x"), buf("y"), buf("z"), buf("m")
+    api.nvim_buf_set_lines(m, 0, -1, false, { "unsaved" })
+    api.nvim_set_current_buf(x)
+    vim.t.bufs = { x, y, z, m }
+    return x, y, z, m
+  end
+
+  it(
+    "close_n_buffers closes nothing when the current buffer changed during the question",
+    function()
+      local x, y, _, m = four()
+      hook.set(function()
+        api.nvim_set_current_buf(m)
+        return true, 2
+      end)
+      tabufline.close_n_buffers(2)
+      vim.wait(2000, function()
+        return #said > 0 or not listed(m)
+      end)
+
+      assert.is_true(listed(m))
+      assert.are.same({ "unsaved" }, api.nvim_buf_get_lines(m, 0, -1, false))
+      assert.is_true(listed(x))
+      assert.is_true(listed(y))
+    end
+  )
+
+  it("close_n_buffers still closes after a yes in the same buffer", function()
+    local x, y, z, m = four()
+    hook.set(function()
+      return true, 2
+    end)
+    tabufline.close_n_buffers(2)
+    vim.wait(2000, function()
+      return not listed(x) and not listed(y)
+    end)
+
+    assert.is_false(listed(x))
+    assert.is_false(listed(y))
+    assert.is_true(listed(z))
+    assert.is_true(listed(m))
   end)
 end)
