@@ -145,7 +145,8 @@ the long form of each row.
 :UI screenkey [on|off]
     Toggle the keystroke HUD (`ui.screenkey`), for recording demos. Off by
     default. Keys typed into a secret prompt, `input()`/`inputsecret()`, a
-    `buftype=prompt` buffer or a buffer listed in `setup({ hide })` are never
+    `buftype=prompt` buffer or a buffer whose 'buftype' or 'filetype' is
+    listed in `require("ui.screenkey").setup({ hide = { ... } })` are never
     shown.
 
                                                   *:UI-sticky* *:UI-context*
