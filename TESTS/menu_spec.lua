@@ -707,6 +707,36 @@ describe("ui.menu", function()
       assert.equals(1, #opened, "the menu still opens for the window's buffer")
     end)
 
+    it("acts on the window whose winbar was clicked, not on the current one", function()
+      package.loaded["ui.tabline.menu"] = {
+        pointer_on_tabline = function()
+          return false
+        end,
+      }
+      package.loaded["ui.statusline.menu"] = {
+        pointer_on_statusline = function()
+          return false
+        end,
+      }
+      local here = vim.api.nvim_get_current_win()
+      vim.cmd("new")
+      local other, other_buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
+      vim.api.nvim_set_current_win(here)
+      local real_pos, real_exec = vim.fn.getmousepos, vim.cmd.exec
+      vim.fn.getmousepos = function()
+        return { winid = other, line = 0, column = 0 }
+      end
+      vim.cmd.exec = function() end
+      local seen
+      contextmenu.open = function()
+        seen = vim.api.nvim_get_current_buf()
+      end
+      menu.on_right_click()
+      vim.fn.getmousepos, vim.cmd.exec = real_pos, real_exec
+      vim.api.nvim_win_close(other, true)
+      assert.equals(other_buf, seen)
+    end)
+
     it("leaves its menu closed when the breadcrumb answered the winbar click", function()
       package.loaded["ui.tabline.menu"] = {
         pointer_on_tabline = function()
