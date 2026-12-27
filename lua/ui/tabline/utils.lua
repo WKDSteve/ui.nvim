@@ -216,13 +216,16 @@ function M.close_all_bufs(include_cur_buf)
     M.flash(bufnr)
   end
 
+  -- Which buffers is settled now: the tab may have changed when the timer fires.
+  local targets = require("ui.bindings.keymaps.tabufline.state").close_all_targets(include_cur_buf)
+
   vim.defer_fn(function()
     -- Same pcall guard as M.close_buffer above, same reason: this fires
     -- CLOSE_DELAY_MS after the caller's own pcall (the close_all keymap's `rhs`) has
     -- already returned, so it is the only thing left standing between a
     -- failure here and an unhandled error out of a timer callback.
     local ok, err =
-      pcall(require("ui.bindings.keymaps.tabufline.state").close_all_bufs, include_cur_buf)
+      pcall(require("ui.bindings.keymaps.tabufline.state").close_all_bufs, include_cur_buf, targets)
     if not ok then
       notify.warn("close_all_bufs failed: " .. tostring(err))
     end

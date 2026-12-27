@@ -559,8 +559,16 @@ end
 --- the roadmap's own recommendation: "Alle schließen" should not be a
 --- backdoor around a pin.
 ---@param include_cur_buf? boolean # default true
+---@param bufnrs? integer[] # an earlier `close_all_targets()`, for a caller that closes later
 ---@return nil
-function M.close_all_bufs(include_cur_buf)
+function M.close_all_bufs(include_cur_buf, bufnrs)
+  M.close_bufs(bufnrs or M.close_all_targets(include_cur_buf))
+end
+
+--- The buffers `close_all_bufs(include_cur_buf)` closes, as of now: the current tab's.
+---@param include_cur_buf? boolean # default true
+---@return integer[]
+function M.close_all_targets(include_cur_buf)
   local bufs = vim.tbl_filter(function(b)
     return not M.is_pinned(b)
   end, vim.t.bufs or {})
@@ -572,7 +580,7 @@ function M.close_all_bufs(include_cur_buf)
     end
   end
 
-  M.close_bufs(bufs)
+  return bufs
 end
 
 --- Close every buffer in `bufnrs` (a subset of the tab's list, as the
