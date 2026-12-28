@@ -1098,10 +1098,10 @@ local function run(fn)
   end
 end
 
----@param extra table|nil  # `args` (and any other route field)
 ---@param name string
 ---@param fn fun(args: string[])
 ---@param desc string
+---@param extra table|nil  # `args` (and any other route field)
 local function route(name, fn, desc, extra)
   return vim.tbl_extend("force", { path = { name }, desc = desc, run = run(fn) }, extra or {})
 end

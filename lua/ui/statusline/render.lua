@@ -172,8 +172,8 @@ local function should_go_compact(cfg)
   return width < threshold
 end
 
----@param message string
 ---@param key string # de-duplicates on this, not on the message text
+---@param message string
 local function warn_once(key, message)
   if warned[key] then
     return
