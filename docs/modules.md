@@ -21,9 +21,12 @@ is written by hand and says more than the catalog does.
 - [Built into the "default" theme](#built-into-the-default-theme)
 - [Standalone modules](#standalone-modules)
 - [Clickable modules](#clickable-modules)
+- [Hover tooltip and the "manage this module" menu](#hover-tooltip-and-the-manage-this-module-menu)
 - [Responsive mode](#responsive-mode)
 - [Building your own module](#building-your-own-module)
-- [What is deliberately not here](#what-is-deliberately-not-here)
+- [Who owns the breadcrumb's symbol context](#who-owns-the-breadcrumbs-symbol-context)
+- [Where a sibling's segment is built](#where-a-siblings-segment-is-built)
+- [The kit lives in lib.nvim](#the-kit-lives-in-libnvim)
 
 ---
 

@@ -222,9 +222,8 @@ The help key is always last and always there; the winbar's row is added to an au
 (a `height` you pass is yours). `run` gets `view = { bufnr, winid, set_lines, set_title,
 close }`. `help_title` / `help_filetype` name the cheatsheet; `help_lhs` moves the help
 key (default `?`), `help_label` / `help_desc` / `heading` (`"%s keys"`) are its texts in the
-legend, in the cheatsheet and as its heading. This is ui.nvim only (see
-[the drift note](../../../docs/modules.md#the-kit-exists-twice-on-purpose)); the code is
-`viewer_keys.lua`.
+legend, in the cheatsheet and as its heading. The code is `viewer_keys.lua` in lib.nvim, where
+[the kit lives](../../../docs/modules.md#the-kit-lives-in-libnvim).
 
 A view of plain windows that binds its own keys (two splits, no `kit.viewer`) uses the
 same pieces through `kit.keys`:
