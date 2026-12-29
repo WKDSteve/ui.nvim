@@ -197,7 +197,7 @@ local function ensure_autocmds()
   Autocmd.create("BufWritePost", function(args)
     local cfg = config.get()
     local vault = state.vault
-    if not cfg.watch_writes or not args.file then
+    if not cfg.watch_writes or not args.match then
       return
     end
     if not vault then
@@ -207,7 +207,8 @@ local function ensure_autocmds()
       end
       return
     end
-    local file = vim.fs.normalize(args.file):lower()
+    -- `match` is the full name; `file` is relative to the cwd when the file was opened that way
+    local file = vim.fs.normalize(args.match, { expand_env = false }):lower()
     if file:sub(1, #vault + 1) == vault:lower() .. "/" then
       M.touch()
     end
