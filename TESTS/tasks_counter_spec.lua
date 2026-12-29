@@ -498,6 +498,33 @@ describe("ui.statusline.modules.tasks_counter (render)", function()
     vim.cmd("bwipeout!")
   end)
 
+  it("re-reads after a save in a vault that is the working directory", function()
+    local dir = vault .. "/Übung"
+    write(dir .. "/demo.nvim/ROADMAP/TASKS.md", INDEX)
+    local reads = 0
+    config.setup({
+      vault = dir,
+      area = "demo.nvim",
+      ttl_ms = 3600000,
+      source = function(_, done)
+        reads = reads + 1
+        done({ { status = "open" } })
+      end,
+    })
+    vim.fn.chdir(dir)
+    render()
+    settle()
+    reads = 0
+    -- opened by a relative name: `<afile>` is relative then
+    vim.cmd("edit demo.nvim/ROADMAP/TASKS.md")
+    vim.cmd("silent write")
+    local again = vim.wait(3000, function()
+      return reads == 1
+    end, 10)
+    vim.cmd("bwipeout!")
+    assert.is_true(again, "the saved file was not taken for one of the vault")
+  end)
+
   it(
     "reads again when TasksChanged of the new project arrives while its first read is in flight",
     function()
