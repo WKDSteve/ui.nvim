@@ -156,6 +156,8 @@ function M.apply(slot, ctx)
     url = url:gsub("[\128-\255]", function(c)
       return ("%%%02X"):format(c:byte())
     end)
+    -- the launcher of the system, not a file of that name in the current folder
+    opener.cmd = require("ui.util.start_argv")(opener.cmd)
   end
   local _, err = vim.ui.open(url, opener)
   if err then

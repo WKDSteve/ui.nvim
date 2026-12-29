@@ -352,13 +352,20 @@ local function open_terminal()
     notify.error("could not open a new buffer: " .. tostring(err_new))
     return
   end
-  local ok, job = pcall(vim.fn.jobstart, shell_argv(), { term = true, cwd = dir })
+  local argv = require("ui.util.start_argv")(shell_argv())
+  local ok, job = pcall(vim.fn.jobstart, argv, { term = true, cwd = dir })
   if not ok or type(job) ~= "number" or job <= 0 then
     -- `bwipeout`, not `bdelete`: the latter leaves the empty buffer listed.
     pcall(function()
       vim.cmd("bwipeout!")
     end)
-    notify.error("could not open a terminal in " .. dir .. ": " .. tostring(job))
+    local why = tostring(job)
+    -- a shell that is not on $PATH, by the name the user gave it
+    local has_plain, plain = pcall(require, "lib.nvim.cross.executable.plain")
+    if has_plain then
+      why = plain(why)
+    end
+    notify.error("could not open a terminal in " .. dir .. ": " .. why)
   end
 end
 

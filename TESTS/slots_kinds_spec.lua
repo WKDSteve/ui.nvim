@@ -508,6 +508,13 @@ describe("ui.slots.kinds", function()
     local original_open
     local opened
 
+    --- The launcher without its folder: on Windows it is started by its full path.
+    ---@param cmd string[]|nil
+    ---@return string[]|nil
+    local function by_name(cmd)
+      return cmd and { vim.fs.basename(cmd[1]), unpack(cmd, 2) }
+    end
+
     before_each(function()
       original_open = vim.ui.open
       opened = {}
@@ -622,7 +629,43 @@ describe("ui.slots.kinds", function()
       end
       registry.apply({ kind = "url", url = "https://example.org/?a=1&b=2" })
       assert.equals("https://example.org/?a=1&b=2", given.url)
-      assert.same(kind.opener(), given.opts)
+      assert.same((kind.opener() or {}).cmd, by_name((given.opts or {}).cmd))
+    end)
+
+    it("starts the launcher of $PATH, not a file of that name in the current folder", function()
+      if vim.fn.has("win32") == 0 then
+        print("n/a  only Windows looks for a program in the current folder")
+        return
+      end
+      -- set in some terminals and agent sessions, where it hides what a plain Windows does; so does a
+      -- 'shell' that is not cmd.exe
+      local guard = "NoDefaultCurrentDirectoryInExePath"
+      local before, guarded = vim.fn.getcwd(), vim.env[guard]
+      local folder = vim.fn.tempname()
+      vim.fn.mkdir(folder, "p")
+      vim.fn.writefile({}, folder .. "/rundll32.exe") -- empty: it could not even run
+      vim.env[guard] = nil
+      vim.fn.chdir(folder)
+      local shell = vim.o.shell
+      local planted, cmd
+      vim.ui.open = function(_, opts)
+        cmd = opts.cmd
+        return {}, nil
+      end
+      local ok, err = pcall(function()
+        vim.o.shell = "cmd.exe"
+        planted = vim.fn.exepath("rundll32.exe")
+        assert.is_true((registry.apply({ kind = "url", url = "https://example.org/" })))
+      end)
+      vim.o.shell, vim.env[guard] = shell, guarded
+      vim.fn.chdir(before)
+      vim.fn.delete(folder, "rf")
+      assert(ok, err)
+      local name = vim.fs.basename(folder):lower()
+      assert.is_truthy(planted:lower():find(name, 1, true), planted) -- what a bare name would start
+      assert.same({ "rundll32.exe", "url.dll,FileProtocolHandler" }, by_name(cmd))
+      assert.is_truthy(cmd[1]:match("^%a:[/\\]"), cmd[1])
+      assert.is_nil(cmd[1]:lower():find(name, 1, true), cmd[1])
     end)
 
     it("uses the same launcher on WSL, and a file of WSL goes by its Windows path", function()
@@ -639,7 +682,7 @@ describe("ui.slots.kinds", function()
         return true
       end
       vim.ui.open = function(url, opts)
-        given[#given + 1] = { url, opts and opts.cmd }
+        given[#given + 1] = { url, by_name(opts and opts.cmd) }
         return {}, nil
       end
       local file = vim.fn.tempname() .. " $HOME.txt"
