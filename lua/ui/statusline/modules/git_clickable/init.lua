@@ -29,6 +29,14 @@ local primitives = require("ui.statusline.utils.primitives")
 local clickable = require("ui.statusline.utils.clickable")
 local notify = require("lib.nvim.notify").create("[ui.statusline.modules.git_clickable]")
 
+--- The top directory of the repository the cwd is in; `nil` outside of one, and when the folder of the cwd was
+--- deleted (`getcwd()` is empty then, which `vim.fs.root` raises for).
+---@return string|nil
+local function cwd_root()
+  local cwd = vim.fn.getcwd()
+  return cwd ~= "" and vim.fs.root(cwd, ".git") or nil
+end
+
 --- The top directory of the repository the clicked segment names, when that is
 --- not the one of the cwd; `nil` when the cwd is right. The segment shows the
 --- branch of the buffer (gitsigns), and a file of another repository or of a
@@ -46,7 +54,7 @@ local function shown_dir()
   if type(root) ~= "string" or root == "" then
     return nil
   end
-  local here = vim.fs.root(vim.fn.getcwd(), ".git")
+  local here = cwd_root()
   if here and vim.uv.fs_realpath(here) == vim.uv.fs_realpath(root) then
     return nil
   end
@@ -62,7 +70,7 @@ end
 ---@param dir string|nil  the top directory of the repository; nil: the one the cwd is in
 ---@return string|nil
 local function head_branch(dir)
-  local top = dir or vim.fs.root(vim.fn.getcwd(), ".git")
+  local top = dir or cwd_root()
   if not top then
     return nil
   end

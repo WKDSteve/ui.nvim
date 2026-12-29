@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- Statusline in a working directory that was deleted: the cwd segment, the tasks counter and the menu of the git segment no longer raise.
 - Zen: closing no longer puts the old buffer back over one the origin window was given meanwhile.
 - Tabline "Close others" / "to the left" / "to the right": declining the discard question returns to the buffer it was asked from.
 - Statusline diagnostics click: with a statusline per window the jump happens in the clicked window.

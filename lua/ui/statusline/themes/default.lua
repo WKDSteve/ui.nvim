@@ -81,7 +81,8 @@ function M.build(separator_style)
 
   T.cwd = function()
     local icon = "%#St_cwd_icon#" .. "󰉋 "
-    local name = vim.uv.cwd()
+    -- nil when the folder was deleted under the editor
+    local name = vim.uv.cwd() or ""
     -- A folder name may hold `%` (`50%off`), which 'statusline' would read as an item.
     name = "%#St_cwd_text#"
       .. " "

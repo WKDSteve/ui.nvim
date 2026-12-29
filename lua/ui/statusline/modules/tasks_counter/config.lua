@@ -249,7 +249,8 @@ end
 ---@return string|nil
 function M.resolve_area(cfg)
   local cwd = uv.cwd() or ""
-  local root = (vim.fs.root and vim.fs.root(cwd, ".git")) or cwd
+  -- without a cwd (its folder was deleted) `vim.fs.root` would raise
+  local root = (cwd ~= "" and vim.fs.root and vim.fs.root(cwd, ".git")) or cwd
   local name
   if type(cfg.area) == "string" then
     name = cfg.area
