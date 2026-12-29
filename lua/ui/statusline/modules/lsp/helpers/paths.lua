@@ -190,7 +190,7 @@ local function home_tilde(s, override)
     return s
   end
 
-  local home = norm_sep(uv.os_homedir() or "")
+  local home = M.path_absolute(uv.os_homedir() or "")
   if home ~= "" and is_under(home, s) then
     local rest = s:sub(#home + 1)
     if rest == "" then
@@ -264,11 +264,13 @@ function M.path_relative(mode, path, home_tilde_override)
         result = rel
       end
     else
-      result = home_tilde(rel_from(uv.os_homedir() or "", abs), home_tilde_override)
+      result =
+        home_tilde(rel_from(M.path_absolute(uv.os_homedir() or ""), abs), home_tilde_override)
     end
   elseif mode == "cwd" then
-    local cwd = norm_sep(fn.getcwd())
-    result = rel_from(cwd, abs)
+    -- `path_absolute`, as for the file: `abs` is a real path, and a folder entered through a link (a junction)
+    -- is not a prefix of it as it is written.
+    result = rel_from(M.path_absolute(base), abs)
   else -- "home"
     result = home_tilde(abs, home_tilde_override)
   end
@@ -318,8 +320,7 @@ function M.display_path(cfg, path_or_buf)
     if root then
       return rel_from(root, abs)
     end
-    local cwd = norm_sep(fn.getcwd())
-    local rel = rel_from(cwd, abs)
+    local rel = rel_from(M.path_absolute(fn.getcwd()), abs)
     if rel ~= abs then
       return rel
     end
