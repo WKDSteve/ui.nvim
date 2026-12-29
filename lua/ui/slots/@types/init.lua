@@ -102,6 +102,7 @@
 ---@class Ui.Slots.Kind
 ---@field apply fun(slot: table, ctx: table): boolean|nil, string|nil
 ---@field validate? fun(slot: table): string|nil
+---@field trusted_only? fun(slot: table): string|nil  # why this slot may only come from `setup()`
 ---@field render? fun(slot: table): Ui.Slots.RenderInfo
 ---@field preview? fun(slot: table, ctx: table): Ui.Slots.Preview|nil
 ---@field text? fun(slot: table, ctx: table): string  # what `:UI slots yank` copies

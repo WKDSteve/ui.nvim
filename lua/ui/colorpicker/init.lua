@@ -264,7 +264,7 @@ local function on_cursor(state)
   end
   state.pick = cell.hex
   if row == ROW_HUE then
-    state.hue = (color.hex_to_hsl(cell.hex))
+    state.hue = color.hex_to_hsl(cell.hex) --[[@as number]] -- a cell holds a valid colour
     state.base = cell.hex
     layout(state)
   elseif row ~= row_shades() then

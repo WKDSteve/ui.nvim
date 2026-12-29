@@ -167,8 +167,7 @@ function M.new(spec)
       ("%s is left as it is: no copy without lib.nvim.fs.may_replace, update lib.nvim"):format(path)
   end
 
-  ---@type Ui.StateFile
-  local file = {}
+  local file = {} -- Ui.StateFile, filled below
 
   ---@param path string
   ---@return table|nil # the decoded JSON object; nil: no file, unreadable, malformed or too big

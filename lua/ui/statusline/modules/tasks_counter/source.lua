@@ -122,9 +122,10 @@ local function read_file(path, cb)
     end
     uv.fs_fstat(fd, function(err2, stat)
       if err2 or not stat or stat.size > MAX_BYTES then
-        return uv.fs_close(fd, function()
+        uv.fs_close(fd, function()
           cb(nil)
         end)
+        return
       end
       uv.fs_read(fd, stat.size, 0, function(err3, data)
         uv.fs_close(fd, function()

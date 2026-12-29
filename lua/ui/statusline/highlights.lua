@@ -173,7 +173,7 @@ function M.hover_variant(base_group)
   end
 
   local ok, hl = pcall(api.nvim_get_hl, 0, { name = base_group, link = false })
-  local attrs = (ok and type(hl) == "table") and vim.deepcopy(hl) or {}
+  local attrs = (ok and type(hl) == "table") and vim.deepcopy(hl) or {} ---@type table<string, any>
   attrs.fg = hover_fg()
 
   local name = "St_Hover__" .. base_group

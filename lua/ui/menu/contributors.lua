@@ -299,6 +299,7 @@ local function extra_item(e, buf)
     return nil
   end
   local plugins = type(e.plugin) == "string" and { e.plugin } or e.plugin or {}
+  ---@cast plugins string[]
   for _, p in ipairs(plugins) do
     if not installed(p) then
       return nil
@@ -312,9 +313,9 @@ local function extra_item(e, buf)
     end
   end
 
-  local action
+  local action ---@type function
   if type(e.cmd) == "function" then
-    action = e.cmd
+    action = e.cmd --[[@as function]]
   elseif type(e.cmd) == "string" then
     action = function()
       local ok, err = pcall(function()

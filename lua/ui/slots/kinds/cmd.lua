@@ -151,12 +151,15 @@ function M.apply(slot, ctx)
         slot.cmd
       )
   end
-  local ok, err = pcall(vim.cmd, {
+  local call = {
     cmd = slot.cmd,
     args = args,
     bang = slot.bang == true or nil,
     magic = { file = false, bar = false },
-  })
+  }
+  local ok, err = pcall(function()
+    vim.cmd(call)
+  end)
   if not ok then
     return false, tostring(err)
   end

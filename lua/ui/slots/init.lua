@@ -265,18 +265,18 @@ function M.add(slot, n)
     end
     local ok, set_err = store.set(num, slot)
     if not ok then
-      say(set_err)
+      say(tostring(set_err))
       return nil, set_err
     end
   else
     local add_err
     num, add_err = store.add(slot)
     if not num then
-      say(add_err)
+      say(tostring(add_err))
       return nil, add_err
     end
   end
-  local r = registry.render(store.get(num))
+  local r = registry.render(store.get(num) --[[@as Ui.Slots.Slot]])
   say(("slot %d: %s"):format(num, r.label), vim.log.levels.INFO)
   return num
 end
@@ -318,7 +318,7 @@ function M.clear(n)
   end
   local ok, err = store.clear(num)
   if not ok then
-    say(err)
+    say(tostring(err))
   end
   return ok, err
 end
@@ -346,7 +346,7 @@ function M.move(from, to)
   end
   local ok, err = store.move(a, b)
   if not ok then
-    say(err)
+    say(tostring(err))
   end
   return ok, err
 end

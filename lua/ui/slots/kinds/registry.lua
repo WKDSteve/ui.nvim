@@ -200,7 +200,7 @@ function M.apply(slot, ctx)
   end
   ctx = ctx or {}
   ctx.resolve = ctx.resolve or resolve.context(ctx.count)
-  local kind = M.get(slot.kind)
+  local kind = M.get(slot.kind) --[[@as Ui.Slots.Kind]] -- `validate` refused an unknown one
   local ok, res, apply_err = pcall(kind.apply, slot, ctx)
   if not ok then
     return false, tostring(res)

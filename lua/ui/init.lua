@@ -102,8 +102,9 @@ function M.setup(opts)
   if opts.slots then
     local ok, err = pcall(function()
       local slots = require("ui.slots")
-      if type(opts.slots) == "table" then
-        slots.setup(opts.slots)
+      local slot_opts = opts.slots
+      if type(slot_opts) == "table" then
+        slots.setup(slot_opts)
       else
         -- `true`: on, with whatever `slots.setup()` was given before.
         slots.enable()
@@ -132,7 +133,8 @@ function M.setup(opts)
       if opts.vim_ui == false then
         vim_ui.disable()
       else
-        vim_ui.enable(type(opts.vim_ui) == "table" and opts.vim_ui or nil)
+        local vim_ui_opts = opts.vim_ui
+        vim_ui.enable(type(vim_ui_opts) == "table" and vim_ui_opts or nil)
       end
     end)
     if not ok then
@@ -143,8 +145,9 @@ function M.setup(opts)
   if opts.notify then
     local ok, err = pcall(function()
       local ui_notify = require("ui.notify")
-      if type(opts.notify) == "table" then
-        ui_notify.setup(opts.notify)
+      local notify_opts = opts.notify
+      if type(notify_opts) == "table" then
+        ui_notify.setup(notify_opts)
       end
       ui_notify.enable()
     end)
@@ -174,9 +177,10 @@ function M.setup(opts)
   -- A table is the other direction: it configures and binds `ui.menu` (the
   -- right-click menu with the sister plugins' entries), which stays off
   -- unless asked for since it takes over the global <RightMouse>.
-  if type(opts.menu) == "table" then
+  local menu_opts = opts.menu
+  if type(menu_opts) == "table" then
     local ok, err = pcall(function()
-      require("ui.menu").setup(opts.menu)
+      require("ui.menu").setup(menu_opts)
     end)
     if not ok then
       notify.error("menu setup failed: " .. tostring(err))

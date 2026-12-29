@@ -23,7 +23,9 @@ local function ensure_autocmd()
   end
   registered = true
   Autocmd.create("User", function()
-    pcall(vim.cmd, "redrawstatus!")
+    pcall(function()
+      vim.cmd("redrawstatus!")
+    end)
   end, {
     group = Autocmd.group("UiStatuslineTestingVerdict", true),
     pattern = "TestingRunDone",

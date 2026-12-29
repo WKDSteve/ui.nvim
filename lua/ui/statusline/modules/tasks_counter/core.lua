@@ -59,7 +59,9 @@ end
 
 ---@return nil
 local function redraw()
-  pcall(vim.cmd, "redrawstatus")
+  pcall(function()
+    vim.cmd("redrawstatus")
+  end)
 end
 
 ---@type fun()

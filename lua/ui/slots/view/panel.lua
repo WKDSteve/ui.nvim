@@ -49,7 +49,7 @@ local NS = api.nvim_create_namespace("ui_slots_panel")
 ---@field typed string              # the digits typed since the cursor last moved some other way
 ---@field typed_line integer|nil    # the line the typed number put the cursor on
 ---@field geom table|nil            # the panel's rectangle, for the preview pane
----@field preview_on boolean         # the preview is wanted
+---@field preview_on boolean?         # the preview is wanted
 ---@field deb table|nil              # debounces the preview of `auto`
 local S = {
   surf = nil,
@@ -588,7 +588,7 @@ local function attach_keys()
       end
       local ok, err = store.move(n, other)
       if not ok then
-        require("ui.slots.util").notify(err)
+        require("ui.slots.util").notify(tostring(err))
         return
       end
       -- the two swapped numbers: the slot that was moved now sits at `other`

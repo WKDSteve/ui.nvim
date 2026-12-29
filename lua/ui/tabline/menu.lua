@@ -118,7 +118,9 @@ end
 ---@param cmd string
 ---@param bufnr integer
 local function buffer_cmd(cmd, bufnr)
-  local ok, err = pcall(vim.cmd, ("%s %d"):format(cmd, bufnr))
+  local ok, err = pcall(function()
+    vim.cmd(("%s %d"):format(cmd, bufnr))
+  end)
   if not ok then
     notify.warn(("%s failed: %s"):format(cmd, tostring(err)))
   end

@@ -146,6 +146,10 @@ local function label_of(key)
 end
 
 ---@internal
+--- The longest repeat that is still spelled out inside a run, see `joinable`.
+local JOIN_REPEAT_MAX = 3
+
+---@internal
 --- With `cfg.join_chars`, a run of single presses whose display is not a
 --- `<...>` keycode is one chip ("todo.md" rather than "t o d o . m d"), so
 --- typed text reads as text while `<Esc>`, `<C-w>` and repeat counts still
@@ -158,7 +162,6 @@ end
 ---@param count integer
 ---@param join boolean # whether runs are joined at all (`cfg.join_chars`, or the caller's choice)
 ---@return boolean
-local JOIN_REPEAT_MAX = 3
 local function joinable(display, count, join)
   return join and count <= JOIN_REPEAT_MAX and display:match("^<.+>$") == nil
 end
@@ -734,16 +737,18 @@ function M.setup(opts)
         end
       end
       for field, target in pairs({ buftypes = "hide_buftypes", filetypes = "hide_filetypes" }) do
-        local list, set = opts.hide[field], {}
+        local list = opts.hide[field] ---@type any
+        local set = {} ---@type table<string, true>
+        local current = cfg[target] --[[@as table<string, true>]]
         if list == nil then
-          set = cfg[target]
+          set = current
         elseif type(list) == "table" and (next(list) == nil or array_like(list)) then
           -- the given list REPLACES that field's earlier one (`{}` empties it). With a bad
           -- entry the list is not trusted to be a complete replacement, so what it holds
           -- ADDS to the current list instead: a privacy setting must never hide less than
           -- the caller asked for (the valid entries) or than it did before (the old ones).
           -- A gap (`{ vim.env.X, "pw" }` with X unset) is a bad entry like any other.
-          local bad = (next(list) ~= nil and not vim.islist(list)) and GAP or nil
+          local bad = (next(list) ~= nil and not vim.islist(list)) and GAP or nil ---@type any
           for _, name in pairs(list) do
             if type(name) == "string" and name ~= "" then
               set[name] = true
@@ -756,7 +761,7 @@ function M.setup(opts)
               field,
               bad == GAP and "a gap" or vim.inspect(bad)
             )
-            for name in pairs(cfg[target]) do
+            for name in pairs(current) do
               set[name] = true
             end
           end
@@ -764,7 +769,7 @@ function M.setup(opts)
           setup_issues[#setup_issues + 1] = ("hide.%s must be a list of strings (kept the current one)"):format(
             field
           )
-          set = cfg[target]
+          set = current
         end
         cfg[target] = set
       end

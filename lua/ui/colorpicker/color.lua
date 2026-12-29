@@ -52,7 +52,7 @@ end
 ---@return string|nil
 function M.normalize(hex)
   local r, g, b = M.parse(hex)
-  if not r then
+  if not (r and g and b) then
     return nil
   end
   return M.to_hex(r, g, b)
@@ -143,7 +143,7 @@ end
 ---@return number|nil l
 function M.hex_to_hsl(hex)
   local r, g, b = M.parse(hex)
-  if not r then
+  if not (r and g and b) then
     return nil, nil, nil
   end
   return M.rgb_to_hsl(r, g, b)
@@ -156,7 +156,7 @@ end
 ---@return string|nil
 function M.shift_lightness(hex, delta)
   local h, s, l = M.hex_to_hsl(hex)
-  if not h then
+  if not (h and s and l) then
     return nil
   end
   return M.hsl_to_hex(h, s, l + delta)
