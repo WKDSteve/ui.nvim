@@ -37,6 +37,43 @@ describe("statusline path relative to the working directory", function()
   end)
 end)
 
+describe("statusline path below a folder that is entered through a link", function()
+  local before, base, link, file
+  local home_var = vim.fn.has("win32") == 1 and "USERPROFILE" or "HOME"
+  local home
+
+  before_each(function()
+    before, home = vim.fn.getcwd(), vim.env[home_var]
+    base = vim.fn.tempname()
+    -- a junction on Windows (no privilege needed), a symbolic link elsewhere
+    link = base .. "-link"
+    vim.fn.mkdir(base .. "/Übung", "p")
+    assert(vim.uv.fs_symlink(base, link, { junction = true }))
+    file = link .. "/Übung/a.lua"
+    vim.fn.writefile({ "x" }, file)
+  end)
+
+  after_each(function()
+    vim.env[home_var] = home
+    vim.fn.chdir(before)
+    vim.fn.delete(link)
+    vim.fn.delete(base, "rf")
+  end)
+
+  it("is relative to the working directory", function()
+    vim.fn.chdir(link)
+    assert.equals("Übung/a.lua", paths.path_relative("cwd", file))
+    assert.equals("Übung/a.lua", paths.display_path({ path_mode = "auto" }, file))
+  end)
+
+  it("gets the tilde of the home folder", function()
+    vim.env[home_var] = link
+    assert.equals("~/Übung/a.lua", paths.path_relative("home", file, true))
+    -- outside a repository the "repo" path is the one below the home folder
+    assert.equals("Übung/a.lua", paths.path_relative("repo", file, true))
+  end)
+end)
+
 describe("statusline path shortened to a width", function()
   it("keeps the slash behind the tilde", function()
     local format = require("ui.statusline.modules.formatters").ellipsize_path_components
