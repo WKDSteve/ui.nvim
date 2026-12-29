@@ -686,7 +686,8 @@ local function save_file()
         vim.fn.getpid(),
         S.backup_n
       )
-      local copied, copy_err = uv.fs_copyfile(S.path, backup, { excl = true })
+      local flags = { excl = true } ---@type table
+      local copied, copy_err = uv.fs_copyfile(S.path, backup, flags)
       if copied then
         say("the old file, with the entries that were not read, is kept as " .. backup)
       else
@@ -768,6 +769,7 @@ function M.flush()
     ran = true
     return save_file()
   end
+  ---@type boolean|nil, string|nil, any
   local ok, err, merged = require("lib.nvim.fs.with_lock")(S.path, save, { wait_ms = LOCK_WAIT_MS })
   if not ran then
     ok, err, merged = save()

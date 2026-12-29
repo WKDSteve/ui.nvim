@@ -378,6 +378,7 @@ function M.generate(cfg)
       local mod = modules[key]
       if mod == nil then
         local theme_mod = fallback_theme()
+        ---@type any
         mod = theme_mod and theme_mod[key]
       end
 

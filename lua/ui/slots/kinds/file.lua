@@ -277,7 +277,9 @@ function M.apply(slot, ctx)
   end
 
   local cmd = TARGETS[slot.target or config.get().target] or "edit"
-  local ok, err = pcall(vim.cmd, { cmd = cmd, args = { path }, magic = { file = false } })
+  local ok, err = pcall(function()
+    vim.cmd({ cmd = cmd, args = { path }, magic = { file = false } })
+  end)
   if not ok then
     return false, tostring(err)
   end

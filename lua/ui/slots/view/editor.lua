@@ -22,7 +22,17 @@ local util = require("ui.slots.util")
 local M = {}
 
 --- The fields each editable kind has of its own.
----@type table<string, { name: string, label: string, kind?: string, choices?: string[], required?: boolean, completion?: string }[]>
+---@class Ui.Slots.EditorField
+---@field name string
+---@field label string
+---@field kind? string
+---@field choices? string[]
+---@field required? boolean
+---@field completion? string
+---@field default? string
+---@field validate? fun(value: string): boolean, string|nil
+
+---@type table<string, Ui.Slots.EditorField[]>
 local FIELDS = {
   file = {
     { name = "path", label = "Path", required = true, completion = "file" },
@@ -94,7 +104,7 @@ end
 ---@param old table|nil  # the slot being changed: a field left as it was is kept as it was
 ---@return table
 function M.build(kind, values, old)
-  local slot = { kind = kind }
+  local slot = { kind = kind } ---@type table<string, any>
   --- The sheet shows one line and trims: the same text, seen that way, is unchanged.
   local function unchanged(name, v)
     if not old or old[name] == nil then
@@ -106,13 +116,13 @@ function M.build(kind, values, old)
   for _, f in ipairs(FIELDS[kind] or {}) do
     local v = vim.trim(values[f.name] or "")
     if v ~= "" then
-      slot[f.name] = unchanged(f.name, v) and old[f.name] or coerce(f.name, v)
+      slot[f.name] = old and unchanged(f.name, v) and old[f.name] or coerce(f.name, v)
     end
   end
   for _, name in ipairs({ "label", "icon" }) do
     local v = vim.trim(values[name] or "")
     if v ~= "" then
-      slot[name] = unchanged(name, v) and old[name] or v
+      slot[name] = old and unchanged(name, v) and old[name] or v
     end
   end
   local style = values.style
@@ -131,7 +141,7 @@ end
 ---@return fun(value: string): boolean, string|nil
 local function field_check(kind, name)
   return function(value)
-    local probe = { kind = kind }
+    local probe = { kind = kind } ---@type table<string, any>
     -- the other required fields are not asked here
     for _, f in ipairs(FIELDS[kind] or {}) do
       if f.required and f.name ~= name then

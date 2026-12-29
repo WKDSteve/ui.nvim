@@ -37,9 +37,12 @@ function M.is_open()
   return S.surf ~= nil and S.surf:is_valid()
 end
 
+---@class Ui.Slots.PreviewCtx
+---@field resolve? Ui.Slots.Ctx
+
 --- The shape a slot's kind answers with, or a note.
 ---@param slot table
----@param ctx { resolve?: Ui.Slots.Ctx }|nil  # where the placeholders are read (the editor, not the panel)
+---@param ctx Ui.Slots.PreviewCtx|nil  # where the placeholders are read (the editor, not the panel)
 ---@return table
 function M.render(slot, ctx)
   local kind = registry.get(slot.kind)
@@ -191,7 +194,7 @@ end
 --- next to it, and does not open where there is none.
 ---@param n integer
 ---@param geom { row: integer, col: integer, width: integer, height: integer, side: string }
----@param ctx { resolve?: Ui.Slots.Ctx }|nil  # the placeholders as the editor window sees them
+---@param ctx Ui.Slots.PreviewCtx|nil  # the placeholders as the editor window sees them
 ---@return boolean shown
 function M.show(n, geom, ctx)
   local slot = require("ui.slots.store").get(n)

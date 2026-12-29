@@ -92,7 +92,7 @@ function M.issues(keys)
   return out
 end
 
----@param api { apply: fun(n: integer, opts: table|nil), add: fun(), panel: fun() }
+---@param api { apply: (fun(n: integer, opts: table|nil): ...), add: (fun(): ...), panel: (fun(): ...) }
 function M.attach(api)
   M.detach()
   local cfg = config.get()

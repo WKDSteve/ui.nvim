@@ -260,7 +260,9 @@ local function clear_hover()
   state.current_key = nil
   stop_live_refresh()
   close_popup()
-  pcall(vim.cmd, "redrawstatus!")
+  pcall(function()
+    vim.cmd("redrawstatus!")
+  end)
 end
 
 --- The statusline row (1-based, editor-relative) a global (`laststatus=3`)
@@ -392,7 +394,9 @@ local function on_mouse_move()
     -- `render.lua` for consistency, but there is no summary to show.
     close_popup()
   end
-  pcall(vim.cmd, "redrawstatus!")
+  pcall(function()
+    vim.cmd("redrawstatus!")
+  end)
 end
 
 --- Turn on `<MouseMove>` tracking. Safe to call more than once. Degrades

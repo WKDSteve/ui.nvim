@@ -157,7 +157,7 @@ local styles = require("ui.tabline.styles")
 ---@param flush_right boolean # whether the visible run actually reaches the right edge of its budget
 ---@return nil
 local function apply_boundaries(chips, chip_bufs, cur, style, flush_right)
-  local style_fn = styles.resolve(style) or styles.resolve("rounded_chip")
+  local style_fn = styles.resolve(style) or styles.resolve("rounded_chip") --[[@as function]]
   style_fn(chips, chip_bufs, cur, flush_right)
   -- Host post-passes (`styles.add_decorator`) -- after the style, so they
   -- see the finished chip strings whichever look is active.

@@ -137,7 +137,7 @@ local function load_statusline_config(opts)
   -- can never in-place-mutate the shipped singleton for every later
   -- `M.setup()` call, the same reference-leak class already fixed for
   -- `tabline_config` below.
-  return vim.deepcopy(resolved)
+  return vim.deepcopy(resolved --[[@as table]]) -- "default" is always there
 end
 
 --- The only keys `M.setup()` reads. An unrecognized key is almost always a

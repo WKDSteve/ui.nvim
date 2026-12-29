@@ -250,7 +250,7 @@ local function file_key(slot)
   if cached ~= nil then
     return cached or nil
   end
-  local key = false
+  local key = false ---@type string|false
   if not require("ui.slots.resolve").has_placeholder(slot.path) then
     local text = registry.text(slot)
     if text and text ~= "" then
@@ -700,7 +700,7 @@ function M.refresh(delta)
     S.recolor = false
     M._theme()
   end
-  local buf = S.buf
+  local buf = S.buf --[[@as integer]] -- `ensure_window` made it
   vim.bo[buf].modifiable = true
   local ok, err = pcall(api.nvim_buf_set_lines, buf, 0, -1, false, lines)
   vim.bo[buf].modifiable = false

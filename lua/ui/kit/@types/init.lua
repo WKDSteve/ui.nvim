@@ -58,15 +58,10 @@
 ---@field bo? table<string, any>
 
 --- Handle returned by `kit.surface.open` — a themed float + lifecycle.
----@class Ui.Kit.Surface
----@field winid integer
----@field bufnr integer
----@field set_lines fun(self: Ui.Kit.Surface, lines: string[])
----@field set_title fun(self: Ui.Kit.Surface, title: string|nil)
----@field focus fun(self: Ui.Kit.Surface)
----@field on_close fun(self: Ui.Kit.Surface, cb: fun())
----@field is_valid fun(self: Ui.Kit.Surface): boolean
----@field close fun(self: Ui.Kit.Surface)
+--- The kit lives in lib.nvim, so the handle is its class.
+---@alias Ui.Kit.Surface Lib.UI.Kit.Surface
+---@alias Ui.Kit.ToastConfig Lib.UI.Kit.ToastConfig
+---@alias Ui.Kit.Preset Lib.UI.Kit.Preset
 
 --- Options for the `note` component / `kit.popup({ type = "note" })`.
 ---@class Ui.Kit.NoteOpts
@@ -244,7 +239,7 @@
 
 --- What `kit.sheet` returns: its surface plus five methods, for driving it from
 --- code and from specs.
----@class Ui.Kit.Sheet : Ui.Kit.Surface
+---@class Ui.Kit.Sheet : Lib.UI.Kit.Surface
 ---@field submit fun(self: Ui.Kit.Sheet)                       # as if Submit were pressed (validation included)
 ---@field cancel fun(self: Ui.Kit.Sheet)                       # as if <Esc> were pressed
 ---@field focus_field fun(self: Ui.Kit.Sheet, which: string|integer)  # focus a field by name or position

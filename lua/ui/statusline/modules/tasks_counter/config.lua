@@ -70,7 +70,7 @@ local function is_nonneg_int(v)
 end
 
 --- One validator per field: returns true when the value is acceptable.
----@type table<string, { check: fun(v: any): boolean, expect: string }>
+---@type table<string, { check: (fun(v: any): boolean), expect: string }>
 local VALIDATORS = {
   vault = {
     check = function(v)
@@ -250,11 +250,12 @@ end
 function M.resolve_area(cfg)
   local cwd = uv.cwd() or ""
   local root = (vim.fs.root and vim.fs.root(cwd, ".git")) or cwd
-  local name
-  if type(cfg.area) == "string" then
-    name = cfg.area
-  elseif type(cfg.area) == "function" then
-    local ok, res = pcall(cfg.area, root, cwd)
+  local area = cfg.area
+  local name ---@type string|nil
+  if type(area) == "string" then
+    name = area
+  elseif type(area) == "function" then
+    local ok, res = pcall(area, root, cwd)
     name = ok and res or nil
   else
     name = vim.fs.basename(root)

@@ -121,7 +121,9 @@ local function add_module(entry)
 
   cfg.order[#cfg.order + 1] = entry.key
   notify.info(("Added %q to the statusline (this session only)"):format(entry.key))
-  pcall(vim.cmd, "redrawstatus!")
+  pcall(function()
+    vim.cmd("redrawstatus!")
+  end)
 end
 
 ---@param backup string|nil
@@ -169,7 +171,9 @@ local function remove_module(key)
     if k == key then
       table.remove(cfg.order, i)
       notify.info(("Removed %q from the statusline (this session only)"):format(key))
-      pcall(vim.cmd, "redrawstatus!")
+      pcall(function()
+        vim.cmd("redrawstatus!")
+      end)
       return
     end
   end
