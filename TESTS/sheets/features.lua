@@ -18,6 +18,7 @@ return {
     surface = { "command:UI variant", "command:UI modules" },
     docs = "docs/modules.md",
   },
+  -- No feature sheet: TESTS/statusline_clickable_spec.lua and TESTS/statusline_hover_menu_spec.lua run headless.
   {
     id = "ui.statusline-mouse",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
@@ -131,6 +132,7 @@ return {
     surface = { "command:UI screenkey" },
     docs = "docs/BINDINGS.md",
   },
+  -- No feature sheet of its own: ui-bindings-commands.sheet.lua runs :UI progress with an operation in progress.
   {
     id = "ui.progress",
     perf = "skip:starts no process (no spawn site of testing perf scan in it)",
