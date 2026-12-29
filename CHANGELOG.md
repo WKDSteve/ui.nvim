@@ -30,6 +30,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 ### Fixed
 
 - Statusline in a working directory that was deleted: the cwd segment, the tasks counter and the menu of the git segment no longer raise.
+- `ui.menu` "Open in terminal" and the `url` slots: on Windows the shell and the launcher (`rundll32.exe`) are those of `$PATH`. A file of that name in the current folder, a cloned project's `cmd.exe` say, was started instead.
 - Zen: closing no longer puts the old buffer back over one the origin window was given meanwhile.
 - Tabline "Close others" / "to the left" / "to the right": declining the discard question returns to the buffer it was asked from.
 - Statusline diagnostics click: with a statusline per window the jump happens in the clicked window.

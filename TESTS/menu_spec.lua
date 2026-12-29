@@ -267,6 +267,63 @@ describe("ui.menu", function()
         { cmd = { "/no such/bash", "--login", "-i" }, term = true },
       }, started)
     end)
+
+    it("takes the shell of $PATH, not a file of that name in the current folder", function()
+      if vim.fn.has("win32") == 0 then
+        print("n/a  only Windows looks for a program in the current folder")
+        return
+      end
+      -- set in some terminals and agent sessions, where it hides what a plain Windows does; so does a
+      -- 'shell' that is not cmd.exe
+      local guard = "NoDefaultCurrentDirectoryInExePath"
+      local before, guarded = vim.fn.getcwd(), vim.env[guard]
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir, "p")
+      vim.fn.writefile({}, dir .. "/cmd.exe") -- empty: it could not even run
+      vim.env[guard] = nil
+      vim.fn.chdir(dir)
+      local shell, jobstart = vim.o.shell, vim.fn.jobstart
+      local planted, started
+      vim.fn.jobstart = function(cmd)
+        started = cmd
+        return 1
+      end
+      local ok, err = pcall(function()
+        vim.o.shell = "cmd.exe"
+        planted = vim.fn.exepath("cmd.exe")
+        find(menu.items(buf), "Open in terminal").cmd()
+      end)
+      vim.o.shell, vim.fn.jobstart, vim.env[guard] = shell, jobstart, guarded
+      vim.fn.chdir(before)
+      vim.fn.delete(dir, "rf")
+      assert(ok, err)
+      local name = vim.fs.basename(dir):lower()
+      assert.is_truthy(planted:lower():find(name, 1, true), planted) -- what a bare name would start
+      assert.equals("cmd.exe", vim.fs.basename(started[1]):lower())
+      assert.is_truthy(started[1]:match("^%a:[/\\]"), started[1])
+      assert.is_nil(started[1]:lower():find(name, 1, true), started[1])
+    end)
+
+    it("names a shell that is not there as the user wrote it", function()
+      local shell, jobstart, vim_notify = vim.o.shell, vim.fn.jobstart, vim.notify
+      local said = {}
+      vim.fn.jobstart = function(cmd)
+        error(("Vim:E475: Invalid value for argument cmd: '%s' is not executable"):format(cmd[1]))
+      end
+      vim.notify = function(msg)
+        said[#said + 1] = msg
+      end
+      local ok, err = pcall(function()
+        vim.o.shell = "no-such-shell-here"
+        find(menu.items(buf), "Open in terminal").cmd()
+        vim.wait(50)
+      end)
+      vim.o.shell, vim.fn.jobstart, vim.notify = shell, jobstart, vim_notify
+      assert(ok, err)
+      local text = table.concat(said, "\n")
+      assert.is_truthy(text:find("'no-such-shell-here'", 1, true), text)
+      assert.is_nil(text:find("<not on PATH>", 1, true), text)
+    end)
   end)
 
   describe("sister-plugin contributions: three opt-out layers", function()
