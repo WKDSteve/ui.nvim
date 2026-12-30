@@ -175,6 +175,25 @@ function M.touch()
   end
 end
 
+--- Whether the saved `file` lies below `vault`, as they are written or without the links on the way: with the working
+--- directory in a linked vault (on macOS every path below `/tmp` or `/var` is one) the name of a buffer is the one the
+--- link leads to.
+---@param file string  full name of a file that exists
+---@param vault string
+---@return boolean
+local function in_vault(file, vault)
+  local function below(f, dir)
+    f = vim.fs.normalize(f, { expand_env = false }):lower()
+    dir = vim.fs.normalize(dir, { expand_env = false }):lower()
+    return vim.startswith(f, dir .. "/")
+  end
+  if below(file, vault) then
+    return true
+  end
+  local real_file, real_vault = uv.fs_realpath(file), uv.fs_realpath(vault)
+  return real_file ~= nil and real_vault ~= nil and below(real_file, real_vault)
+end
+
 ---@return nil
 local function ensure_autocmds()
   if registered then
@@ -208,8 +227,7 @@ local function ensure_autocmds()
       return
     end
     -- `match` is the full name; `file` is relative to the cwd when the file was opened that way
-    local file = vim.fs.normalize(args.match, { expand_env = false }):lower()
-    if file:sub(1, #vault + 1) == vault:lower() .. "/" then
+    if in_vault(args.match, vault) then
       M.touch()
     end
   end, {
