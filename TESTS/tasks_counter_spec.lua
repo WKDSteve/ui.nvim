@@ -525,6 +525,46 @@ describe("ui.statusline.modules.tasks_counter (render)", function()
     assert.is_true(again, "the saved file was not taken for one of the vault")
   end)
 
+  -- The temporary folder of macOS is such a link (`/var`), and the name of a file opened below the working directory is
+  -- the one without it.
+  it("re-reads after a save below the folder a linked vault leads to", function()
+    local real, link = vault .. "/real", vault .. "/linked"
+    write(real .. "/demo.nvim/ROADMAP/TASKS.md", INDEX)
+    -- a junction on Windows (no privilege needed), a symbolic link elsewhere
+    assert(vim.uv.fs_symlink(real, link, { dir = true, junction = true }))
+    local reads = 0
+    config.setup({
+      vault = link,
+      area = "demo.nvim",
+      ttl_ms = 3600000,
+      source = function(_, done)
+        reads = reads + 1
+        done({ { status = "open" } })
+      end,
+    })
+    render()
+    settle()
+    reads = 0
+    vim.cmd("edit " .. vim.fn.fnameescape(real .. "/demo.nvim/ROADMAP/TASKS.md"))
+    vim.cmd("silent write")
+    local again = vim.wait(3000, function()
+      return reads == 1
+    end, 10)
+    vim.cmd("bwipeout!")
+    -- a file beside the vault is still none of it
+    reads = 0
+    vim.cmd("edit " .. vim.fn.fnameescape(vault .. "/beside.md"))
+    vim.cmd("silent write")
+    vim.wait(100)
+    vim.cmd("bwipeout!")
+    -- the link itself, before the folder it leads to is deleted
+    if not vim.uv.fs_unlink(link) then
+      vim.uv.fs_rmdir(link)
+    end
+    assert.is_true(again, "the saved file was not taken for one of the vault")
+    assert.equals(0, reads)
+  end)
+
   it(
     "reads again when TasksChanged of the new project arrives while its first read is in flight",
     function()

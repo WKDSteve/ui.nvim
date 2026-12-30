@@ -32,7 +32,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 - Statusline in a working directory that was deleted: the cwd segment, the tasks counter and the menu of the git segment no longer raise.
 - `ui.menu` "Open in terminal" and the `url` slots: on Windows the shell and the launcher (`rundll32.exe`) are those of `$PATH`. A file of that name in the current folder, a cloned project's `cmd.exe` say, was started instead.
 - Statusline path (`path_mode` `cwd`, `home`, `repo` and `auto`): it is shortened as well when the working directory or the home folder is reached through a link (a junction on Windows); the full path was shown.
-- `tasks_counter`: saving a task that was opened by a relative name (the working directory is the vault or a folder above the file in it) counts again at once, not only after `ttl_ms`.
+- `tasks_counter`: saving a task that was opened by a relative name (the working directory is the vault or a folder above the file in it) counts again at once, not only after `ttl_ms`. The same goes for a vault that is reached through a link.
 - Zen: closing no longer puts the old buffer back over one the origin window was given meanwhile.
 - Tabline "Close others" / "to the left" / "to the right": declining the discard question returns to the buffer it was asked from.
 - Statusline diagnostics click: with a statusline per window the jump happens in the clicked window.
