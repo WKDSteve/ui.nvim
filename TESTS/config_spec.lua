@@ -217,6 +217,26 @@ describe("ui.setup", function()
       assert.is_nil(contextmenu.open({ contextmenu.entry(true, "x", function() end) }))
     end)
 
+    it("a table or true switches it on again after menu = false, an absent key does not", function()
+      local menu = require("ui.menu")
+      local real_setup, given = menu.setup, nil
+      menu.setup = function(opts) -- binds the global <RightMouse>
+        given = opts
+      end
+      local ok, err = pcall(function()
+        for _, on in ipairs({ { key = false }, true }) do
+          require("ui").setup({ menu = false })
+          require("ui").setup({})
+          assert.is_false(contextmenu.is_enabled())
+          require("ui").setup({ menu = on })
+          assert.is_true(contextmenu.is_enabled())
+        end
+      end)
+      menu.setup = real_setup
+      assert(ok, err)
+      assert.same({ key = false }, given)
+    end)
+
     it("menu = false does not touch the item builders -- they stay unconditional", function()
       require("ui").setup({ all = true, menu = false })
 

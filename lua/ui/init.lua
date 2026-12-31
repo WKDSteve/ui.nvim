@@ -36,7 +36,8 @@ local M = {}
 ---
 --- A `opts.menu` TABLE (`Ui.Menu.Opts`) is different again: it configures and
 --- binds `ui.menu`, the right-click menu -- explicit-only, since it takes over
---- the global `<RightMouse>`. `menu = true` keeps meaning "the default".
+--- the global `<RightMouse>`. `menu = true` keeps meaning "the default". Both
+--- switch the menu on again after an earlier `menu = false`.
 ---
 --- `opts.notify` is explicit-only as well: `true` (or a `Ui.Notify.Opts`
 --- table) makes `vim.notify` render as `ui.notify`'s toasts with a history,
@@ -167,7 +168,8 @@ function M.setup(opts)
   -- Opt-OUT, unlike keymaps/usrcmds above: the context-menu renderer/trigger
   -- already work today with no setup call at all, so there is nothing for
   -- `opts.all`/an absent `opts.menu` to turn on here -- only an explicit
-  -- `menu = false` does anything, per the semantics decided in
+  -- `menu = false` turns something off (a later table or `true` takes that
+  -- back, an absent key leaves it), per the semantics decided in
   -- `PLAN-ui-kit-migration.md` (data builders always available, only
   -- render/trigger gated). See `ui.contextmenu.set_enabled`'s own doc
   -- comment.
@@ -183,10 +185,13 @@ function M.setup(opts)
     end
   end
 
-  if opts.menu == false then
-    local ok, err = pcall(require("ui.contextmenu").set_enabled, false)
+  if opts.menu ~= nil then
+    local on = opts.menu ~= false
+    local ok, err = pcall(function()
+      require("ui.contextmenu").set_enabled(on)
+    end)
     if not ok then
-      notify.error("contextmenu set_enabled(false) failed: " .. tostring(err))
+      notify.error(("contextmenu set_enabled(%s) failed: %s"):format(on, err))
     end
   end
 end

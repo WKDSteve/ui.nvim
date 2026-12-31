@@ -23,7 +23,8 @@ require("ui.menu").setup({ ... })
 
 `menu = false` (the older switch) still means "no `ui.contextmenu` rendering at
 all"; `menu = true` keeps meaning "leave it at its default" and does **not**
-bind anything. Only a table turns `ui.menu` on.
+bind anything. Only a table turns `ui.menu` on. A table or `true` in a later
+`setup()` takes an earlier `menu = false` back.
 
 ## What it shows
 

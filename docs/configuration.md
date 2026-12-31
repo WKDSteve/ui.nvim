@@ -345,7 +345,8 @@ A `menu` **table** is the other direction: it configures and binds `ui.menu`
 -- the right-click menu with the sister plugins' entries, the general sections
 (Code, Clipboard, File, Delete, Tools) and rows of your own -- and is
 explicit-only, since it takes over the global `<RightMouse>`. `menu = true`
-does not bind anything. Which sister plugin appears is a three-layer opt-out
+does not bind anything. Either one switches the menu on again after an earlier
+`menu = false`; a `setup()` without the key leaves it as it is. Which sister plugin appears is a three-layer opt-out
 (installed, `menu.integrations.<name>`, the plugin's own switch); see
 [`lua/ui/menu/README.md`](../lua/ui/menu/README.md).
 
