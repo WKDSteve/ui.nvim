@@ -77,3 +77,57 @@ describe("ui.statusline.modules.highlighting.mode_band_group", function()
     )
   end)
 end)
+
+describe("ui.statusline.modules.highlighting.stl_strip_hl", function()
+  local strip = require("ui.statusline.modules.highlighting").stl_strip_hl
+
+  it("removes the highlight groups and resets, and nothing else", function()
+    assert.equals("text", strip("%#Group#text%*"))
+    assert.equals(" E 1 W 2 ", strip(" %#St_lspError#E 1 %#St_lspWarning#W 2 %*"))
+    assert.equals("a%=%3@Click@b%X #1#", strip("a%=%3@Click@b%X #1#"))
+    assert.equals("", strip(""))
+  end)
+
+  it("leaves an escaped percent alone, also before what looks like a group", function()
+    assert.equals("50%%#a#%%*", strip("50%%#a#%%*%*"))
+    assert.equals("%%x", strip("%%%#Group#x"))
+    assert.equals("end%", strip("end%"))
+  end)
+end)
+
+describe("the lsp statusline variant", function()
+  it("keeps the colors of the diagnostics inside the mode band", function()
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_win_set_buf(0, buf)
+    local ns = vim.api.nvim_create_namespace("ui_lsp_variant_spec")
+    local diagnostics = {}
+    for severity = 1, 4 do
+      diagnostics[severity] = { lnum = 0, col = 0, message = "m", severity = severity }
+    end
+    vim.diagnostic.set(ns, buf, diagnostics)
+    local real_clients, columns = vim.lsp.get_clients, vim.o.columns
+    vim.lsp.get_clients = function()
+      return { { id = 1, name = "a%b", config = {}, attached_buffers = { [buf] = true } } }
+    end
+    vim.o.columns = 120
+
+    local config = { ui = { statusline = {} } }
+    require("ui.config.statusline.lsp").setup(config)
+    local ok, out = pcall(require("ui.statusline.render").generate, {
+      order = { "diagnostics", "lsp" },
+      modules = config.ui.statusline.modules,
+    })
+
+    vim.lsp.get_clients, vim.o.columns = real_clients, columns
+    vim.diagnostic.reset(ns, buf)
+    vim.api.nvim_buf_delete(buf, { force = true })
+    assert(ok, out)
+    -- the ids of the click regions depend on how many were registered before
+    out = out:gsub("%%%d+@UiSlClick@", ""):gsub("%%X", "")
+    assert.equals(
+      "%#St_NormalMode# %#St_lspError# 1 %#St_lspWarning# 1 "
+        .. "%#St_lspHints#󰛩 1 %#St_lspInfo#󰋼 1 %*%#St_NormalMode#   LSP ~ a%%b %*",
+      out
+    )
+  end)
+end)

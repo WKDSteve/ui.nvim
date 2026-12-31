@@ -29,6 +29,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 
 ### Fixed
 
+- `ui.statusline.modules.highlighting`: `stl_strip_hl()` removes the highlight sequences (`%#Group#`, `%*`); it returned its text unchanged. The `lsp` statusline variant looks as before.
 - `ui.setup({ menu = { ... } })` (or `menu = true`) after an earlier `menu = false` switches the menu on again; it was bound but never opened.
 - Statusline in a working directory that was deleted: the cwd segment, the tasks counter and the menu of the git segment no longer raise.
 - `ui.menu` "Open in terminal" and the `url` slots: on Windows the shell and the launcher (`rundll32.exe`) are those of `$PATH`. A file of that name in the current folder, a cloned project's `cmd.exe` say, was started instead.

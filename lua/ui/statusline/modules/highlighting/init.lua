@@ -30,15 +30,29 @@ local function watch_mode()
 end
 
 ---@nodiscard
---- Strip embedded statusline highlights
+--- Strip embedded statusline highlights (`%#Group#`, `%*`); an escaped percent (`%%`) stays as it is
 ---@param s string
 ---@return string
 function M.stl_strip_hl(s)
-  -- Use lib.strings for replace operations
-  local str = require("lib.lua.strings")
-  s = str.replace_all(s, "%%#.-#", "")
-  s = str.replace_all(s, "%%%*", "")
-  return s
+  local out, from = {}, 1
+  while true do
+    local at = s:find("%", from, true)
+    if not at then
+      out[#out + 1] = s:sub(from)
+      return table.concat(out)
+    end
+    out[#out + 1] = s:sub(from, at - 1)
+    local _, last = s:find("^%%#[^#]*#", at)
+    if not last and s:sub(at + 1, at + 1) == "*" then
+      last = at + 1
+    end
+    if not last then
+      -- any other item, two bytes at a time: the second "%" of "%%" opens nothing
+      last = at + 1
+      out[#out + 1] = s:sub(at, last)
+    end
+    from = last + 1
+  end
 end
 
 ---@nodiscard

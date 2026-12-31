@@ -62,14 +62,14 @@ function M.setup(config)
   stl.modules.diagnostics = function()
     local U = require("ui.statusline.utils.primitives")
     local s = U.diagnostics()
-    return hl_module.hl_wrap(hl_module.mode_band_group(), hl_module.stl_strip_hl(s))
+    return hl_module.hl_wrap(hl_module.mode_band_group(), s)
   end
 
   -- LSP status module
   stl.modules.lsp = function()
     local U = require("ui.statusline.utils.primitives")
     local s = U.lsp()
-    return hl_module.hl_wrap(hl_module.mode_band_group(), hl_module.stl_strip_hl(s))
+    return hl_module.hl_wrap(hl_module.mode_band_group(), s)
   end
 
   -- Cursor module with progress support
