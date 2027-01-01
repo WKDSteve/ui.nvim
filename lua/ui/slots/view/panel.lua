@@ -450,9 +450,11 @@ end
 --- result (Apply, Open in ...) does not call it.
 ---@param n integer
 ---@param on_done fun()|nil
-function M.menu(n, on_done)
+---@param opts { mouse?: boolean }|nil  # `mouse`: open at the pointer (a right click), not at the cursor
+function M.menu(n, on_done, opts)
   require("ui.kit.select").open({
     title = ("slot %d"):format(n),
+    relative = opts and opts.mouse and "mouse" or nil,
     items = M.actions(n),
     format_item = function(a)
       return a.label
@@ -617,7 +619,7 @@ local function attach_keys()
     away(function(back)
       M.menu(n, function()
         back(n)
-      end)
+      end, { mouse = true })
     end, n)
   end, "menu of the slot under the pointer")
 

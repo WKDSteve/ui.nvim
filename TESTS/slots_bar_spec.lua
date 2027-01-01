@@ -587,6 +587,7 @@ describe("ui.slots bar", function()
       select.open = original
       assert.is_not_nil(seen)
       assert.is_truthy(seen.title:find("2", 1, true))
+      assert.equals("mouse", seen.relative, "beside the chip, not at the cursor in the code")
       local names = vim.tbl_map(function(a)
         return a.label
       end, seen.items)

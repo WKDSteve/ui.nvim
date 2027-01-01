@@ -803,7 +803,7 @@ end
 --- What a right click on a chip offers: the menu the panel has, too.
 ---@param n integer
 local function slot_menu(n)
-  require("ui.slots.view.panel").menu(n)
+  require("ui.slots.view.panel").menu(n, nil, { mouse = true })
 end
 
 --- Answer a click, a right click or a wheel turn on the bar.

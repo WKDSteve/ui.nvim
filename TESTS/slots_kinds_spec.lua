@@ -468,6 +468,20 @@ describe("ui.slots.kinds", function()
       assert.is_nil(registry.validate({ kind = "yank", text = "" }))
     end)
 
+    it("every shipped kind has an icon, so the labels of a list line up", function()
+      for _, slot in ipairs({
+        { kind = "file", path = "a.txt" },
+        { kind = "url", url = "https://example.org" },
+        { kind = "yank", text = "x" },
+        { kind = "cmd", cmd = "echo" },
+        { kind = "lua", fn = function() end },
+        { kind = "mark", index = 1 },
+        { kind = "expand", lines = { "x" } },
+      }) do
+        assert.equals(1, vim.fn.strchars(registry.render(slot).icon), slot.kind)
+      end
+    end)
+
     it("renders an icon and the muted highlight", function()
       local r = registry.render({ kind = "yank", text = "x" })
       assert.is_truthy(r.icon ~= "")

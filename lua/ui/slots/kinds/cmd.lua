@@ -168,7 +168,7 @@ end
 function M.render(slot)
   return {
     label = ":" .. tostring(slot.cmd),
-    icon = "",
+    icon = "\u{f018d}", -- as a code point: the glyph itself was lost in an edit before
     hl = "KitAccent",
     missing = type(slot.cmd) ~= "string" or vim.fn.exists(":" .. slot.cmd) == 0,
   }

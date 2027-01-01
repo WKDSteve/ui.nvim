@@ -420,6 +420,7 @@ describe("ui.slots panel and editor", function()
       cap.restore()
       assert.is_not_nil(cap.select)
       assert.equals("slot 3", cap.select.title)
+      assert.equals("mouse", cap.select.relative)
       local names = vim.tbl_map(function(a)
         return a.label
       end, cap.select.items)
