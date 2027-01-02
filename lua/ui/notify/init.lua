@@ -14,7 +14,9 @@
 --- Explicit-only, like `ui.context`: `ui.setup({ notify = true })` or
 --- `:UI notify on`. `disable()` puts the previous `vim.notify` back exactly
 --- as it was, so a host that routes notifications elsewhere (noice, snacks)
---- can try this for a session and leave again.
+--- can try this for a session and leave again. A running noice.nvim is told
+--- meanwhile (`config.notify.enabled = false`, what its own error message asks
+--- for): it checks every second that `vim.notify` is still its function.
 
 local M = {}
 
@@ -78,6 +80,12 @@ local history = {}
 
 ---@type function|nil  the vim.notify this module replaced
 local previous = nil
+
+---@type function|nil  what enable() put there; `M.handler` may be wrapped by a profiler in between
+local installed = nil
+
+---@type table|nil  noice.nvim's `config.notify`, while this module has switched it off
+local noice_opts = nil
 
 ---@type boolean
 local enabled = false
@@ -305,6 +313,43 @@ function M.handler(msg, level, opts)
   end
 end
 
+---@internal
+---noice.nvim's config module, nil unless noice is loaded and running. Never loads it.
+---@return table|nil
+local function running_noice()
+  local config = package.loaded["noice.config"]
+  if type(config) ~= "table" or type(config.is_running) ~= "function" then
+    return nil
+  end
+  return config.is_running() and config or nil
+end
+
+---@internal
+---Tell a running noice.nvim that `vim.notify` is not its own for now.
+local function noice_release()
+  local config = running_noice()
+  local opts = config and type(config.options) == "table" and config.options.notify
+  if type(opts) == "table" and opts.enabled then
+    opts.enabled = false
+    noice_opts = opts
+  end
+end
+
+---@internal
+---Give `vim.notify` back to noice.nvim. One that was switched off in the meantime did not take its own function
+---away, because of `noice_release()`: it does now, or every message would go to a noice that shows nothing.
+local function noice_return()
+  if not noice_opts then
+    return
+  end
+  noice_opts.enabled = true
+  noice_opts = nil
+  local source = package.loaded["noice.source.notify"]
+  if not running_noice() and type(source) == "table" and type(source.disable) == "function" then
+    source.disable()
+  end
+end
+
 ---Install the handler. Idempotent.
 function M.enable()
   if enabled then
@@ -322,6 +367,8 @@ function M.enable()
   if vim.notify ~= M.handler then
     vim.notify = M.handler
   end
+  installed = vim.notify
+  noice_release()
 end
 
 ---Put the previous `vim.notify` back. Idempotent.
@@ -330,15 +377,17 @@ function M.disable()
     return
   end
   enabled = false
-  if vim.notify == M.handler then
+  if vim.notify == installed then
     vim.notify = previous or vim.notify
     previous = nil
+    noice_return()
   end
   -- else: a foreign wrapper now owns vim.notify (installed after enable()
   -- ran) and still calls through to M.handler -- keep `previous` rather
   -- than discard it, so a later disable() can still recover the true
   -- original, and so M.handler's own `not enabled` branch has something
-  -- to forward to instead of acting.
+  -- to forward to instead of acting. noice.nvim stays told, too: it would
+  -- report the wrapper.
 end
 
 ---@return boolean now_enabled

@@ -147,6 +147,135 @@ describe("ui.notify", function()
   end)
 end)
 
+-- A stand-in with the parts of noice.nvim that matter here: lua/noice/source/notify.lua swaps `vim.notify`,
+-- lua/noice/health.lua checks it every second while noice runs, lua/noice/init.lua switches noice on and off.
+describe("ui.notify beside noice.nvim", function()
+  local MODULES = { "noice.config", "noice.source.notify" }
+  local original, before, config, source, got
+
+  ---What `health.check()` reports: nil while all is well.
+  local function complaint()
+    if config.is_running() and config.options.notify.enabled and vim.notify ~= source.notify then
+      return "`vim.notify` has been overwritten by another plugin?"
+    end
+  end
+
+  before_each(function()
+    original, before, got = vim.notify, {}, { noice = {}, plain = {} }
+    for _, name in ipairs(MODULES) do
+      before[name] = package.loaded[name]
+    end
+    vim.notify = function(msg)
+      got.plain[#got.plain + 1] = msg
+    end
+    local running = true
+    config = {
+      options = { notify = { enabled = true } },
+      is_running = function()
+        return running
+      end,
+    }
+    source = {
+      notify = function(msg)
+        got.noice[#got.noice + 1] = msg
+      end,
+    }
+    function source.enable()
+      if vim.notify ~= source.notify then
+        source._orig = vim.notify
+        vim.notify = source.notify
+      end
+    end
+    function source.disable()
+      if source._orig then
+        vim.notify = source._orig
+        source._orig = nil
+      end
+    end
+    ---`:Noice disable` and `:Noice enable`
+    function config.switch(on)
+      running = on
+      if config.options.notify.enabled then
+        source[on and "enable" or "disable"]()
+      end
+    end
+    package.loaded["noice.config"], package.loaded["noice.source.notify"] = config, source
+    source.enable()
+    notify.clear_history()
+    toast.clear()
+  end)
+
+  after_each(function()
+    notify.disable()
+    vim.notify = original
+    for _, name in ipairs(MODULES) do
+      package.loaded[name] = before[name]
+    end
+    toast.clear()
+  end)
+
+  it("gives noice nothing to complain about, and the messages back afterwards", function()
+    assert.is_nil(complaint())
+    notify.enable()
+    assert.is_nil(complaint())
+    vim.notify("as a toast", vim.log.levels.INFO)
+    assert.equals(1, toast.active())
+    assert.same({}, got.noice)
+    notify.disable()
+    assert.is_nil(complaint())
+    assert.equals(source.notify, vim.notify)
+    assert.is_true(config.options.notify.enabled)
+    vim.notify("through noice", vim.log.levels.INFO)
+    assert.same({ "through noice" }, got.noice)
+  end)
+
+  it("does so when a profiler has wrapped the handler in between", function()
+    local handler = notify.handler
+    notify.enable()
+    notify.handler = function(...)
+      return handler(...)
+    end
+    notify.disable()
+    notify.handler = handler
+    assert.equals(source.notify, vim.notify)
+    assert.is_nil(complaint())
+  end)
+
+  it("stays quiet about a wrapper that disable() cannot take away", function()
+    notify.enable()
+    local ours = vim.notify
+    vim.notify = function(...)
+      return ours(...)
+    end
+    notify.disable()
+    assert.is_nil(complaint())
+    vim.notify("through both", vim.log.levels.INFO)
+    assert.same({ "through both" }, got.noice)
+  end)
+
+  it("leaves no message to a noice that was switched off meanwhile", function()
+    notify.enable()
+    config.switch(false)
+    notify.disable()
+    vim.notify("said", vim.log.levels.INFO)
+    assert.same({}, got.noice)
+    assert.same({ "said" }, got.plain)
+    config.switch(true)
+    assert.equals(source.notify, vim.notify)
+  end)
+
+  it("leaves a noice alone that does not handle vim.notify or does not run", function()
+    config.options.notify.enabled = false
+    notify.enable()
+    notify.disable()
+    assert.is_false(config.options.notify.enabled)
+    config.options.notify.enabled = true
+    config.switch(false)
+    notify.enable()
+    assert.is_true(config.options.notify.enabled)
+  end)
+end)
+
 describe("ui.notify history lines", function()
   local n = require("ui.notify")
 

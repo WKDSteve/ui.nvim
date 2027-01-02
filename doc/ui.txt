@@ -176,7 +176,9 @@ the long form of each row.
                                                                 *:UI-notify*
 :UI notify [on|off|history|clear]
     Toggle `ui.notify` (`vim.notify` as level-coloured toasts), open the
-    recorded history, or forget it. Off by default.
+    recorded history, or forget it. Off by default. A running noice.nvim
+    leaves `vim.notify` alone meanwhile and shows the messages again after
+    `off`.
 
                                                                   *:UI-keys*
 :UI keys [{prefix}]

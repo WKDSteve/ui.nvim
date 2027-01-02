@@ -298,7 +298,9 @@ a table (`{ history_size = 200, min_level = vim.log.levels.INFO, timeouts =
 { [vim.log.levels.ERROR] = 8000 }, titles = { ... } }`) overrides them.
 A level can also be named (`min_level = "warn"`, `timeouts = { error = 8000 }`);
 `timeouts` and `titles` are merged per level into the shipped ones.
-`:UI notify off` puts the previous handler back.
+`:UI notify off` puts the previous handler back. Beside a running noice.nvim
+its `notify.enabled` is off for as long as `ui.notify` is on, so it does not
+report the replaced `vim.notify`; afterwards noice shows the messages again.
 
 From Lua, beyond `setup()` and `show_history()`: `require("ui.notify").history_lines()`
 returns the recorded notifications as viewer lines (newest first, a one-line
