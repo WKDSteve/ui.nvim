@@ -15,11 +15,6 @@
 --- `:UI notify on`. `disable()` puts the previous `vim.notify` back exactly
 --- as it was, so a host that routes notifications elsewhere (noice, snacks)
 --- can try this for a session and leave again.
----
---- Next to a running noice.nvim the seam is handed over, not just taken: Noice
---- compares `vim.notify` with its own function every second and reports an
---- error when it is another one, unless its option `notify.enabled` is off. So
---- that option is off while this module has `vim.notify`, and back afterwards.
 
 local M = {}
 
@@ -89,42 +84,6 @@ local enabled = false
 
 ---@type table|nil  hl.persist handle
 local hl_handle = nil
-
----The `notify` options of a running Noice whose `enabled` this module switched
----off, until `noice_resume()`.
----@type { enabled: boolean }|nil
-local noice_paused = nil
-
----@internal
----Tell a running Noice that `vim.notify` is not its own for now (see the head
----of this file). Never loads Noice.
-local function noice_pause()
-  local config = package.loaded["noice.config"]
-  if noice_paused or type(config) ~= "table" or type(config.is_running) ~= "function" then
-    return
-  end
-  local options = type(config.options) == "table" and config.options.notify
-  if type(options) == "table" and options.enabled and config.is_running() then
-    options.enabled = false
-    noice_paused = options
-  end
-end
-
----@internal
----Give the option back. A Noice that was switched off meanwhile did not take
----its `vim.notify` down (the option said it had none), so that is done here:
----its function shows nothing without it.
-local function noice_resume()
-  if not noice_paused then
-    return
-  end
-  noice_paused.enabled = true
-  noice_paused = nil
-  local config, source = package.loaded["noice.config"], package.loaded["noice.source.notify"]
-  if config and source and not config.is_running() and vim.notify == source.notify then
-    source.disable()
-  end
-end
 
 ---@internal
 local function groups_spec()
@@ -363,7 +322,6 @@ function M.enable()
   if vim.notify ~= M.handler then
     vim.notify = M.handler
   end
-  noice_pause()
 end
 
 ---Put the previous `vim.notify` back. Idempotent.
@@ -375,7 +333,6 @@ function M.disable()
   if vim.notify == M.handler then
     vim.notify = previous or vim.notify
     previous = nil
-    noice_resume()
   end
   -- else: a foreign wrapper now owns vim.notify (installed after enable()
   -- ran) and still calls through to M.handler -- keep `previous` rather
