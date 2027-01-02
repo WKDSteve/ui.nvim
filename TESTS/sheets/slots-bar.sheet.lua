@@ -29,6 +29,5 @@ return {
   manual = {
     "Chips in a second preset (double, ascii, solid or minimal), light and dark theme",
     "Use a file, URL, yank, cmd and lua slot once each in daily work",
-    "Next to filetree, zen, several windows and a project switch: nothing overlaps or jumps",
   },
 }
