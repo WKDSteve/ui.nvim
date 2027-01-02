@@ -123,7 +123,8 @@ the long form of each row.
 
                                                                 *:UI-themes*
 :UI themes
-    List available themes, marking the active one.
+    List available themes in a window (`q`/`<Esc>` closes) that opens on the
+    active one, which is marked.
 
                                                                 *:UI-picker*
 :UI picker
@@ -192,7 +193,7 @@ the long form of each row.
 
                                                               *:UI-variants*
 :UI variants
-    List registered variants, marking the active one.
+    List registered variants in a window, marking the active one.
 
                                                          *:UI-tabline-style*
 :UI tabline-style [{name}]
@@ -204,7 +205,7 @@ the long form of each row.
 
                                                         *:UI-tabline-styles*
 :UI tabline-styles
-    List registered tabline styles, marking the active one.
+    List registered tabline styles in a window, marking the active one.
 
                                                             *:UI-kit-preset*
 :UI kit-preset [{name}]
@@ -215,7 +216,7 @@ the long form of each row.
 
                                                            *:UI-kit-presets*
 :UI kit-presets
-    List the registered kit presets, marking the active one.
+    List the registered kit presets in a window, marking the active one.
 
                                                         *:UI-kit-playground*
 :UI kit-playground [{demo}]
@@ -229,9 +230,9 @@ the long form of each row.
                                                                *:UI-modules*
 :UI modules
     List every catalogued statusline segment (built into the "default"
-    theme, or a standalone module), what each shows, what it needs, and
-    which shipped presets already use it. docs/modules.md is written by
-    hand and says more.
+    theme, or a standalone module) in a window: what each shows, what it
+    needs, and which shipped presets already use it. docs/modules.md is
+    written by hand and says more.
 
                                                               *:UI-progress*
 :UI progress

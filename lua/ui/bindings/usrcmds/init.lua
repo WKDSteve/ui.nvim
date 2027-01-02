@@ -486,6 +486,33 @@ local function ui_theme(args)
   end
 end
 
+---Show a list in a read-only float (scroll, `q`/`<Esc>` closes), as `:UI help` does. Not a toast: a
+---toast cuts a long list down to its first rows, and the active entry may be among the others.
+---@param title string
+---@param lines string[]
+---@param row integer|nil  the row to open on
+---@return Lib.UI.Kit.Surface|nil
+local function show_list(title, lines, row)
+  local surf = require("ui.kit").viewer({ title = (" %s "):format(title), lines = lines })
+  if surf and row then
+    vim.api.nvim_win_set_cursor(surf.winid, { row, 0 })
+  end
+  return surf
+end
+
+---Show `names` in a window, opened on the active one, which carries the mark.
+---@param title string
+---@param names string[]
+---@param current string|nil
+local function show_names(title, names, current)
+  local lines, row = {}, nil
+  for i, name in ipairs(names) do
+    lines[i] = (name == current and "✓" or " ") .. " " .. name
+    row = name == current and i or row
+  end
+  show_list(("%s (%d)"):format(title, #names), lines, row)
+end
+
 ---Handle themes list command
 ---@param _args string[] # Unused: these subcommands take no argument
 local function ui_themes(_args)
@@ -497,15 +524,7 @@ local function ui_themes(_args)
     return
   end
 
-  -- Format themes list with current marker
-  local lines = { ("Available themes (%d):"):format(#themes), "" }
-
-  for _, theme_name in ipairs(themes) do
-    local marker = (theme_name == current) and "✓ " or "  "
-    table.insert(lines, marker .. theme_name)
-  end
-
-  notify.info(table.concat(lines, "\n"))
+  show_names("Available themes", themes, current)
 end
 
 ---Handle status command
@@ -605,17 +624,7 @@ end
 ---@param _args string[] # Unused: this subcommand takes no argument
 local function ui_variants(_args)
   local variants = require("ui.config.variants")
-  local names = variants.list()
-  local current = require("ui.config").get_variant()
-
-  local lines = { ("Available statusline variants (%d):"):format(#names), "" }
-
-  for _, name in ipairs(names) do
-    local marker = (name == current) and "✓ " or "  "
-    table.insert(lines, marker .. name)
-  end
-
-  notify.info(table.concat(lines, "\n"))
+  show_names("Statusline variants", variants.list(), require("ui.config").get_variant())
 end
 
 ---Switch the active tabline style and force an immediate redraw. Unlike
@@ -688,18 +697,8 @@ end
 ---@param _args string[] # Unused: this subcommand takes no argument
 local function ui_tabline_styles(_args)
   local styles = require("ui.tabline.styles")
-  local names = styles.list()
   local cfg = require("ui.tabline.render").current()
-  local current = (cfg and cfg.style) or "rounded"
-
-  local lines = { string.format("Verfügbare Tabline-Styles (%d):", #names), "" }
-
-  for _, name in ipairs(names) do
-    local marker = (name == current) and "✓ " or "  "
-    table.insert(lines, marker .. name)
-  end
-
-  notify.info(table.concat(lines, "\n"))
+  show_names("Tabline styles", styles.list(), (cfg and cfg.style) or "rounded")
 end
 
 ---Handle kit-preset command: switches `ui.kit.theme`'s active default --
@@ -757,16 +756,7 @@ end
 ---@param _args string[] # Unused: this subcommand takes no argument
 local function ui_kit_presets(_args)
   local kit_theme = require("ui.kit.theme")
-  local names = kit_theme.presets()
-  local current = kit_theme.default()
-
-  local lines = { string.format("Available kit presets (%d):", #names), "" }
-  for _, name in ipairs(names) do
-    local marker = (name == current) and "* " or "  "
-    lines[#lines + 1] = marker .. name
-  end
-
-  notify.info(table.concat(lines, "\n"))
+  show_names("Kit presets", kit_theme.presets(), kit_theme.default())
 end
 
 ---Handle kit-playground command: without an id, open the playground list
@@ -834,7 +824,13 @@ local function ui_modules(_args)
   lines[#lines + 1] = ""
   lines[#lines + 1] = "Full wiring snippets: docs/modules.md in the ui.nvim repo."
 
-  notify.info(table.concat(lines, "\n"))
+  local surf = show_list("Statusline modules", lines)
+  if surf then
+    -- On a narrow screen a long summary continues below its own column.
+    local wo = vim.wo[surf.winid][0]
+    wo.wrap, wo.linebreak, wo.breakindent = true, true, true
+    wo.breakindentopt = "column:23"
+  end
 end
 
 ---Popup view of whatever `lib.nvim.progress`'s "statusline" style is
