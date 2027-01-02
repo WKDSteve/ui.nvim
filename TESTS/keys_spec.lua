@@ -75,6 +75,21 @@ describe("ui.keys", function()
     assert.equals("Control x", by_token["<C-X>"].label)
   end)
 
+  it("counts the mappings of a group without a name, one of them in the singular", function()
+    local BARE = "<leader>Y"
+    vim.keymap.set("n", BARE .. "oa", function() end, { desc = "only one" })
+    vim.keymap.set("n", BARE .. "ta", function() end, { desc = "first" })
+    vim.keymap.set("n", BARE .. "tb", function() end, { desc = "second" })
+    local labels = {}
+    for _, n in ipairs(keys.tree(BARE)) do
+      labels[n.token] = n.label
+    end
+    for _, lhs in ipairs({ "oa", "ta", "tb" }) do
+      vim.keymap.del("n", BARE .. lhs)
+    end
+    assert.same({ o = "1 mapping", t = "2 mappings" }, labels)
+  end)
+
   it("opens a menu and a picked row runs the mapping", function()
     local surf = keys.open(PREFIX)
     assert.is_not_nil(surf)

@@ -140,7 +140,7 @@ add({
       local key = m.key:sub(1, 1) .. " ▸"
       want[key] = (want[key] or 0) + 1
     end
-    for key, n in pairs(want) do want[key] = n .. " mappings  →" end
+    for key, n in pairs(want) do want[key] = n .. (n == 1 and " mapping  →" or " mappings  →") end
     return want
   end
   _G.menu_is = function(want)

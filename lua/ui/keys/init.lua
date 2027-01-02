@@ -182,7 +182,7 @@ local function group_label(prefix, token, count)
   if named then
     return named
   end
-  return ("%d mappings"):format(count)
+  return count == 1 and "1 mapping" or ("%d mappings"):format(count)
 end
 
 ---The mappings under `prefix` as one level of nodes: a leaf per single
