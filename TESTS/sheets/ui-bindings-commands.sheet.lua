@@ -1,8 +1,8 @@
 -- The :UI commands of the bindings checklist of the nvim config that answer with a message or switch a state
 -- (BINDINGS-RUNTIME-CHECKLIST.md, section ":UI", ":Theme" and ":UI kit-presets"): each is typed on the command line
--- with the setup of the nvim config (TESTS/sheets/_bindings.lua), and the sheet reads the message it gave and the
--- colorscheme it left. The floats (:UI picker, keys, color, notify history, winpick, zen, screenkey, :KitPreview)
--- and <leader>bq are in ui-bindings-floats.sheet.lua.
+-- with the setup of the nvim config (TESTS/sheets/_bindings.lua), and the sheet reads the message it gave, the list
+-- it opened in a window and the colorscheme it left. The floats (:UI picker, keys, color, notify history, winpick,
+-- zen, screenkey, :KitPreview) and <leader>bq are in ui-bindings-floats.sheet.lua.
 
 local steps = {
   {
@@ -21,6 +21,14 @@ local function cmd(line, expect, note)
   add({ expect = expect, note = ":" .. line .. " " .. note })
 end
 
+---Type `:cmd`, check the list in the window it opens (no message beside it) and close it with q.
+local function list(line, expect, note)
+  add({ keys = ":" .. line .. "<CR>", note = ":" .. line .. ": " .. note })
+  add({ expect = [[_G.text() == "" and ]] .. expect, note = ":" .. line .. " " .. note })
+  add({ keys = "q", note = "q closes the window" })
+  add({ expect = [[_G.float_text() == ""]], note = "it is closed" })
+end
+
 cmd(
   "UI status",
   [[_G.text():find("UI Status", 1, true) and _G.text():find("Theme:        tokyonight-storm", 1, true)
@@ -29,11 +37,12 @@ cmd(
   "shows theme, transparency, variant, tabline style and the toggle pair"
 )
 
-cmd(
+list(
   "UI themes",
-  [[_G.text():find("Available themes %(%d+%):") and _G.text():find("\n  tokyonight\n", 1, true)
-    and _G.text():find("\n  default", 1, true) and _G.said("✓ tokyonight-storm", true)]],
-  "lists every colorscheme, the active one marked"
+  [[_G.float_text():find("Available themes %(%d+%):") and _G.float_text():find("\n  tokyonight\n", 1, true)
+    and _G.float_text():find("\n  default", 1, true)
+    and vim.api.nvim_get_current_line() == "✓ tokyonight-storm" and _G.on_screen("✓ tokyonight-storm")]],
+  "lists every colorscheme, the active one marked, under the cursor and on the screen"
 )
 add({
   lua = [[
@@ -53,17 +62,17 @@ add({
   table.sort(_G.installed)]],
   note = "every colorscheme file there is, one in a package that is not loaded",
 })
-cmd(
+list(
   "UI themes",
   [[(function()
     local listed = {}
-    for _, line in ipairs(vim.split(_G.text(), "\n")) do
+    for _, line in ipairs(vim.split(_G.float_text(), "\n")) do
       local name = line:match("^%s+(%S+)$") or line:match("^%s*✓ (%S+)$")
       listed[#listed + 1] = name
     end
     table.sort(listed)
     assert(vim.tbl_contains(listed, "sheet-later") and #listed > 10, vim.inspect(listed))
-    return vim.deep_equal(listed, _G.installed) and _G.said("Available themes", true)
+    return vim.deep_equal(listed, _G.installed)
       or error(vim.inspect({ listed = listed, installed = _G.installed }), 0)
   end)()]],
   "lists exactly these"
@@ -114,24 +123,24 @@ add({
   note = "the screen is no longer drawn in the other one",
 })
 
-cmd(
+list(
   "UI tabline-styles",
-  [[_G.text():find("Verfügbare Tabline%-Styles %(%d+%):")
-    and _G.said("✓ " .. (require("ui.tabline.render").current().style or "rounded"), true)]],
+  [[_G.float_text():find("Available tabline styles %(%d+%):")
+    and _G.float_text():find("✓ " .. (require("ui.tabline.render").current().style or "rounded"), 1, true)]],
   "lists the tabline styles, the active one marked"
 )
 
-cmd(
+list(
   "UI variants",
-  [[_G.text():find("Available statusline variants (5):", 1, true) and _G.text():find("  default", 1, true)
-    and _G.said("✓ personal", true)]],
+  [[_G.float_text():find("Available statusline variants (5):", 1, true)
+    and _G.float_text():find("  default", 1, true) and _G.float_text():find("✓ personal", 1, true)]],
   "lists the four shipped variants and the config's own, which is active"
 )
 
-cmd(
+list(
   "UI modules",
-  [[_G.text():find('Built into the "default" theme', 1, true) and _G.text():find("Standalone modules", 1, true)
-    and _G.said("docs/modules.md", true)]],
+  [[_G.float_text():find('Built into the "default" theme', 1, true)
+    and _G.float_text():find("Standalone modules", 1, true) and _G.float_text():find("docs/modules.md", 1, true)]],
   "lists the statusline segments, built-in and standalone"
 )
 
@@ -156,9 +165,10 @@ cmd(
 )
 add({ lua = [[_G.op:finish()]] })
 
-cmd(
+list(
   "UI kit-presets",
-  [[_G.text():find("Available kit presets %(%d+%):") and _G.said("* " .. require("ui.kit.theme").default(), true)]],
+  [[_G.float_text():find("Available kit presets %(%d+%):")
+    and _G.float_text():find("✓ " .. require("ui.kit.theme").default(), 1, true)]],
   "lists the popup/toast presets, the active one marked"
 )
 

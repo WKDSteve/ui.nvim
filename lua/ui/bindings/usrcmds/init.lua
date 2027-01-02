@@ -55,6 +55,51 @@ end
 -- Helpers
 -----------------------------------------------------------------------
 
+---Open `lines` in a read-only float (scroll, `q`/`<Esc>` closes). Not a toast: a toast cuts a
+---long text after a few lines. On a narrow screen a long line continues below `text_column`.
+---@param title string
+---@param lines string[]
+---@param opts? { row?: integer, text_column?: integer } # `row`: the line the cursor starts on, 1-based
+---@return nil
+local function show_lines(title, lines, opts)
+  opts = opts or {}
+  local surf = require("ui.kit").viewer({ title = " " .. title .. " ", lines = lines })
+  if not surf then
+    return
+  end
+  local wo = vim.wo[surf.winid][0]
+  wo.wrap = true
+  wo.linebreak = true
+  wo.breakindent = true
+  if opts.text_column then
+    wo.breakindentopt = ("column:%d"):format(opts.text_column - 1)
+  end
+  if opts.row then
+    vim.api.nvim_win_set_cursor(surf.winid, { opts.row, 0 })
+    vim.api.nvim_win_call(surf.winid, function()
+      vim.cmd("normal! zz")
+    end)
+  end
+end
+
+---Show `names` in a window, one per line, the active one marked and under the cursor.
+---@param title string
+---@param heading string # "<heading> (<count>):" is the first line
+---@param names string[]
+---@param current string?
+---@return nil
+local function show_list(title, heading, names, current)
+  local lines = { ("%s (%d):"):format(heading, #names), "" }
+  local row ---@type integer?
+  for _, name in ipairs(names) do
+    lines[#lines + 1] = (name == current and "✓ " or "  ") .. name
+    if name == current then
+      row = #lines
+    end
+  end
+  show_lines(title, lines, { row = row })
+end
+
 ---Filter list based on argument
 ---@param arg string
 ---@param list string[]
@@ -490,22 +535,11 @@ end
 ---@param _args string[] # Unused: these subcommands take no argument
 local function ui_themes(_args)
   local themes = theme.list_themes()
-  local current = theme.get_current_theme()
-
   if #themes == 0 then
     notify.error("No themes found!")
     return
   end
-
-  -- Format themes list with current marker
-  local lines = { ("Available themes (%d):"):format(#themes), "" }
-
-  for _, theme_name in ipairs(themes) do
-    local marker = (theme_name == current) and "✓ " or "  "
-    table.insert(lines, marker .. theme_name)
-  end
-
-  notify.info(table.concat(lines, "\n"))
+  show_list("Themes", "Available themes", themes, theme.get_current_theme())
 end
 
 ---Handle status command
@@ -604,18 +638,12 @@ end
 ---Handle variants list command
 ---@param _args string[] # Unused: this subcommand takes no argument
 local function ui_variants(_args)
-  local variants = require("ui.config.variants")
-  local names = variants.list()
-  local current = require("ui.config").get_variant()
-
-  local lines = { ("Available statusline variants (%d):"):format(#names), "" }
-
-  for _, name in ipairs(names) do
-    local marker = (name == current) and "✓ " or "  "
-    table.insert(lines, marker .. name)
-  end
-
-  notify.info(table.concat(lines, "\n"))
+  show_list(
+    "Statusline variants",
+    "Available statusline variants",
+    require("ui.config.variants").list(),
+    require("ui.config").get_variant()
+  )
 end
 
 ---Switch the active tabline style and force an immediate redraw. Unlike
@@ -687,19 +715,13 @@ end
 ---Handle tabline-styles list command
 ---@param _args string[] # Unused: this subcommand takes no argument
 local function ui_tabline_styles(_args)
-  local styles = require("ui.tabline.styles")
-  local names = styles.list()
   local cfg = require("ui.tabline.render").current()
-  local current = (cfg and cfg.style) or "rounded"
-
-  local lines = { string.format("Verfügbare Tabline-Styles (%d):", #names), "" }
-
-  for _, name in ipairs(names) do
-    local marker = (name == current) and "✓ " or "  "
-    table.insert(lines, marker .. name)
-  end
-
-  notify.info(table.concat(lines, "\n"))
+  show_list(
+    "Tabline styles",
+    "Available tabline styles",
+    require("ui.tabline.styles").list(),
+    (cfg and cfg.style) or "rounded"
+  )
 end
 
 ---Handle kit-preset command: switches `ui.kit.theme`'s active default --
@@ -757,16 +779,7 @@ end
 ---@param _args string[] # Unused: this subcommand takes no argument
 local function ui_kit_presets(_args)
   local kit_theme = require("ui.kit.theme")
-  local names = kit_theme.presets()
-  local current = kit_theme.default()
-
-  local lines = { string.format("Available kit presets (%d):", #names), "" }
-  for _, name in ipairs(names) do
-    local marker = (name == current) and "* " or "  "
-    lines[#lines + 1] = marker .. name
-  end
-
-  notify.info(table.concat(lines, "\n"))
+  show_list("Kit presets", "Available kit presets", kit_theme.presets(), kit_theme.default())
 end
 
 ---Handle kit-playground command: without an id, open the playground list
@@ -834,7 +847,7 @@ local function ui_modules(_args)
   lines[#lines + 1] = ""
   lines[#lines + 1] = "Full wiring snippets: docs/modules.md in the ui.nvim repo."
 
-  notify.info(table.concat(lines, "\n"))
+  show_lines("Statusline segments", lines, { text_column = 24 })
 end
 
 ---Popup view of whatever `lib.nvim.progress`'s "statusline" style is
@@ -955,24 +968,15 @@ local function help_text()
   return table.concat(lines, "\n"), width + 5
 end
 
----Show the help text in a read-only float (scroll, `q`/`<Esc>` closes). Not a toast: a toast
----cuts a table of this length down to its tail.
+---Show the help text in a window.
 ---@param _args string[] # Unused: these subcommands take no argument
 local function ui_help(_args)
   local text, text_column = help_text()
-  local surf = require("ui.kit").viewer({
-    title = " UI Command Help ",
-    lines = vim.split(text, "\n", { plain = true }),
-  })
-  if not surf then
-    return
-  end
-  -- On a narrow screen a long text continues below its own column, so the two columns stay apart.
-  local wo = vim.wo[surf.winid][0]
-  wo.wrap = true
-  wo.linebreak = true
-  wo.breakindent = true
-  wo.breakindentopt = ("column:%d"):format(text_column - 1)
+  show_lines(
+    "UI Command Help",
+    vim.split(text, "\n", { plain = true }),
+    { text_column = text_column }
+  )
 end
 
 ---The text `:UI help` shows (generated from the routes).

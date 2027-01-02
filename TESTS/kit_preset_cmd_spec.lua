@@ -56,6 +56,7 @@ describe(":UI kit-preset / :UI kit-presets", function()
     assert.has_no.errors(function()
       vim.cmd("UI kit-presets")
     end)
+    vim.cmd("silent! fclose!")
   end)
 
   it(
