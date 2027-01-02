@@ -248,6 +248,50 @@ describe("ui.slots bar", function()
         assert.is_truthy(lines()[2]:find(" +", 1, true))
       end
     )
+
+    it("fills the slot of the current file inside its border, not behind it", function()
+      local path = dir .. "/a.txt"
+      vim.fn.writefile({ "x" }, path)
+      --- The group drawn last (highest priority) at a byte of a line.
+      local function group_at(row, col)
+        local best
+        for _, m in
+          ipairs(
+            vim.api.nvim_buf_get_extmarks(
+              chips.state().buf,
+              vim.api.nvim_create_namespace("ui_slots_bar"),
+              { row, 0 },
+              { row, -1 },
+              { details = true }
+            )
+          )
+        do
+          local d = m[4]
+          if m[3] <= col and col < d.end_col and (not best or d.priority > best.priority) then
+            best = d
+          end
+        end
+        return best and best.hl_group
+      end
+      for _, style in ipairs({ "rounded", "double", "ascii" }) do
+        start({ style = style })
+        slots.add({ kind = "file", path = path })
+        vim.cmd.edit(path)
+        chips.open()
+        local line = lines()[2]
+        local side = vim.fn.strcharpart(line, 0, 1)
+        assert.equals("KitSelection", group_at(1, #side), style)
+        assert.equals("KitSelection", group_at(1, #line - #side - 1), style)
+        assert.is_not_nil(group_at(1, 0), style)
+        assert.is_not.equals("KitSelection", group_at(1, 0), style)
+        assert.is_not.equals("KitSelection", group_at(1, #line - 1), style)
+      end
+      start({ style = "minimal" })
+      slots.add({ kind = "file", path = path })
+      vim.cmd.edit(path)
+      chips.open()
+      assert.equals("KitSelection", group_at(0, 0), "no border: the whole row")
+    end)
   end)
 
   describe("styles", function()

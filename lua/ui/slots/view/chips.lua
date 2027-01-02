@@ -536,7 +536,7 @@ end
 ---@param width integer
 ---@param counters boolean  # draw the "▲ +n" / "▼ +n" rows
 ---@return string[] lines
----@return { row: integer, hl: string }[] marks
+---@return { row: integer, hl: string, from?: integer, to?: integer }[] marks  # whole line without `from`/`to` (bytes)
 ---@return table<integer, { kind: string, n?: integer }> rows
 local function build(descs, top, last, width, counters)
   local lines, marks, rows = {}, {}, {}
@@ -559,9 +559,15 @@ local function build(descs, top, last, width, counters)
       -- is two cells wide.
       local across = math.max(0, math.floor((width - w(sh.tl) - w(sh.tr)) / math.max(1, w(sh.t))))
       local across_b = math.max(0, math.floor((width - w(sh.bl) - w(sh.br)) / math.max(1, w(sh.b))))
-      local body_hl = d.current and "KitSelection" or d.hl
       add(pad(sh.tl .. string.rep(sh.t, across) .. sh.tr, width), d.hl, row)
-      add(sh.l .. " " .. fit(d.text, width - w(sh.l) - w(sh.r) - 2) .. " " .. sh.r, body_hl, row)
+      local body = " " .. fit(d.text, width - w(sh.l) - w(sh.r) - 2) .. " "
+      add(sh.l .. body .. sh.r, d.hl, row)
+      if d.current then
+        -- Only between the sides: the line of a border runs through the middle of
+        -- its cell, so a block behind that cell sticks out of the box.
+        marks[#marks + 1] =
+          { row = #lines - 1, hl = "KitSelection", from = #sh.l, to = #sh.l + #body }
+      end
       add(pad(sh.bl .. string.rep(sh.b, across_b) .. sh.br, width), d.hl, row)
     else
       local hl = d.current and "KitSelection" or d.hl
@@ -716,10 +722,11 @@ function M.refresh(delta)
   S.bad_draw = false
   api.nvim_buf_clear_namespace(buf, NS, 0, -1)
   for _, m in ipairs(marks) do
-    api.nvim_buf_set_extmark(buf, NS, m.row, 0, {
+    api.nvim_buf_set_extmark(buf, NS, m.row, m.from or 0, {
       end_row = m.row,
-      end_col = #lines[m.row + 1],
+      end_col = m.to or #lines[m.row + 1],
       hl_group = m.hl,
+      priority = m.from and 4097 or 4096, -- a part of a line wins over the whole line
     })
   end
 end
