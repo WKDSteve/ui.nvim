@@ -52,7 +52,7 @@ Behavior changes of ui.nvim that a user or a host config can notice. The format 
 - `ui.context`: the same for `state_file`.
 - `ui.slots`: `~` and `$VAR` in `data_dir` are expanded once. With a folder that is really called `$NAME` (the current directory, or in the value of the variable) the slots were saved in another folder.
 - Statusline menu, "Add module": a summary with double-width characters (the traffic light) is cut to the same 42 columns as the others; it stood out by three.
-- `:checkhealth ui` no longer loads the optional plugins it reports on (sessions.nvim, sandbox.nvim, NvChad and the others): it only looks whether their module can be found.
+- `:checkhealth ui` no longer loads the optional plugins it reports on (sessions.nvim, sandbox.nvim, NvChad and the others): it only looks whether their module can be found. The tabline it renders to check it no longer loads nvim-web-devicons either, and the background of the diagnostic virtual text stays as it is.
 - The state files of `ui.context` and `ui.statusline` (what `:UI sticky` and `:UI variant` keep) are replaced as a whole: a full disk or a crash while saving no longer leaves an empty file.
 - Statusline breadcrumbs: with `laststatus` below 3 the symbol chain of an inactive window is the one around its own cursor; before, every window showed that of the current one next to its own file name.
 - Statusline cursor progress (`cursor_ctl`): with `laststatus` below 3 the row and column percentage of an inactive window are those of its own cursor, not of the current window's.

@@ -74,7 +74,27 @@ M.PROBED = {
   },
 }
 
---- The module, or nil when it is not installed.
+--- True while `M.without_loading` runs: a miss of `M.try` then says nothing
+--- about whether the plugin is there, so nobody may remember it.
+---@type boolean
+M.probing = false
+
+--- Call `fn` with `M.try` answering from `package.loaded` alone. For
+--- `:checkhealth ui`, which renders once to see that it works: a render asks
+--- for the file icons, and that would load nvim-web-devicons.
+---@param fn function
+---@param ... any arguments of `fn`
+---@return boolean ok, any result as `pcall` returns them
+function M.without_loading(fn, ...)
+  local before = M.probing
+  M.probing = true
+  local ok, result = pcall(fn, ...)
+  M.probing = before
+  return ok, result
+end
+
+--- The module, or nil when it is not installed (or, inside
+--- `M.without_loading`, not loaded).
 ---
 --- The `type(mod) == "table"` check is not redundant with `ok`: a module
 --- that returns a boolean or nothing at all still loads successfully, and
@@ -82,6 +102,9 @@ M.PROBED = {
 ---@param name string # module path, e.g. "nvim-web-devicons"
 ---@return table|nil
 function M.try(name)
+  if M.probing and package.loaded[name] == nil then
+    return nil
+  end
   local ok, mod = pcall(require, name)
   if ok and type(mod) == "table" then
     return mod

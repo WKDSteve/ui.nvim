@@ -137,7 +137,7 @@ local function devicon_for_path(path)
       -- (PERF-42): while it is merely not lazy-loaded YET, `try()` above
       -- would also return nil, and caching here would keep serving the
       -- fallback with no trigger to ever invalidate once it does load.
-      if not soft_require.available("nvim-web-devicons") then
+      if not (soft_require.probing or soft_require.available("nvim-web-devicons")) then
         icon_cache:put(cache_key, result)
       end
       return result.icon, result.color

@@ -147,7 +147,8 @@ local function check_render_entrypoint()
   -- The "default" fallback theme, standing in for whichever variant's own
   -- `modules` does not cover a key -- exercised with a minimal synthetic
   -- config so this does not depend on the host's actual assembled variant.
-  local ok_gen, rendered = pcall(render.generate, {
+  local soft = require("ui.util.soft_require")
+  local ok_gen, rendered = soft.without_loading(render.generate, {
     order = { "mode", "%=", "cwd" },
     modules = {},
     theme = "default",
@@ -187,7 +188,8 @@ local function check_tabline_entrypoint()
   end
   health.ok("ui.tabline.render resolves (generate/enable/render/disable)")
 
-  local ok_gen, rendered = pcall(render.generate, require("ui.config.tabline"))
+  local soft = require("ui.util.soft_require")
+  local ok_gen, rendered = soft.without_loading(render.generate, require("ui.config.tabline"))
   if ok_gen and type(rendered) == "string" then
     health.ok("generate() renders the shipped tabline config without NvChad")
   else
@@ -242,7 +244,7 @@ local function check_config()
   -- runtime switch (`:UI variant personal`) back to the boot default the
   -- moment someone runs `:checkhealth ui`.
   local saved_state = cfg_mod.__save_state()
-  local ok_setup, assembled = pcall(cfg_mod.assemble)
+  local ok_setup, assembled = pcall(cfg_mod.assemble, nil, { probe = true })
   cfg_mod.__restore_state(saved_state)
 
   if ok_setup and type(assembled) == "table" then

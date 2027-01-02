@@ -375,4 +375,53 @@ describe("ui.health", function()
     assert.is_true(has(calls, "info", "NvChad is present"))
     assert.is_true(has(calls, "info", "sandbox.statusline not found"))
   end)
+
+  it("renders the tabline without loading the file icons, and remembers no miss", function()
+    local name = "nvim-web-devicons"
+    local root, rtp, bufs = vim.fn.tempname(), vim.o.runtimepath, vim.t.bufs
+    vim.fn.mkdir(root .. "/lua", "p")
+    vim.fn.writefile({
+      "_G.__ui_health_loaded = true",
+      "return { get_icon_color = function() return '@icon@', '#ffffff' end }",
+    }, root .. "/lua/" .. name .. ".lua")
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_name(buf, root .. "/h1.xyz")
+    vim.t.bufs = { buf }
+    local loaded = package.loaded[name]
+    package.loaded[name] = nil
+
+    vim.opt.runtimepath:prepend(root)
+    local calls = capture()
+    local after_check = _G.__ui_health_loaded
+    package.loaded[name], _G.__ui_health_loaded = nil, nil
+    -- Not on the runtimepath, as lazy.nvim keeps a plugin it has not loaded; another name, since the icons are cached.
+    vim.o.runtimepath = rtp
+    vim.api.nvim_buf_set_name(buf, root .. "/h2.xyz")
+    capture()
+    vim.opt.runtimepath:prepend(root)
+    local rendered = require("ui.tabline.render").generate(require("ui.config.tabline"))
+
+    vim.o.runtimepath, vim.t.bufs = rtp, bufs
+    package.loaded[name] = loaded
+    _G.__ui_health_loaded = nil
+    vim.api.nvim_buf_delete(buf, { force = true })
+    vim.fn.delete(root, "rf")
+
+    assert.is_true(has(calls, "ok", "renders the shipped tabline config"))
+    assert.is_nil(after_check)
+    assert.is_truthy(rendered:find("@icon@", 1, true))
+    assert.is_truthy(rendered:find("h2", 1, true))
+  end)
+
+  it("leaves the diagnostic highlights alone", function()
+    pcall(vim.api.nvim_del_augroup_by_name, "ui_highlights_diagnostics")
+    local group = "DiagnosticVirtualTextError"
+    local before = vim.api.nvim_get_hl(0, { name = group })
+    vim.api.nvim_set_hl(0, group, { fg = "#ff0000", bg = "#330000" })
+    capture()
+    local bg = vim.api.nvim_get_hl(0, { name = group }).bg
+    vim.api.nvim_set_hl(0, group, before --[[@as vim.api.keyset.highlight]])
+    assert.equals(0x330000, bg)
+    assert.is_false((pcall(vim.api.nvim_get_autocmds, { group = "ui_highlights_diagnostics" })))
+  end)
 end)

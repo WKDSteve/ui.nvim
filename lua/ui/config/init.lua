@@ -192,8 +192,10 @@ end
 ---@param user_opts? table Optional user overrides for theme, plus an
 ---  optional `variant` table to bring your own statusline preset (see
 ---  "Bringing your own variant" above `load_statusline_config`).
+---@param opts? { probe?: boolean } `probe`: only assemble, and leave the
+---  highlights of the session alone (`:checkhealth ui`).
 ---@return table
-function M.assemble(user_opts)
+function M.assemble(user_opts, opts)
   user_opts = user_opts or {}
 
   for key in pairs(user_opts) do
@@ -262,12 +264,14 @@ function M.assemble(user_opts)
   end
 
   -- Remove diagnostic backgrounds
-  local ok_diag, diag_err = pcall(function()
-    require("ui.highlights.diagnostics").setup()
-  end)
+  if not (opts and opts.probe) then
+    local ok_diag, diag_err = pcall(function()
+      require("ui.highlights.diagnostics").setup()
+    end)
 
-  if not ok_diag then
-    notify.warn("[config] Diagnostic highlight setup failed: " .. tostring(diag_err))
+    if not ok_diag then
+      notify.warn("[config] Diagnostic highlight setup failed: " .. tostring(diag_err))
+    end
   end
 
   _last_config = config

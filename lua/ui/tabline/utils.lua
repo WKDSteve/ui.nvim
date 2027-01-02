@@ -487,7 +487,8 @@ local function devicon_for_buf(bufnr)
     -- Only cache when devicons is confirmed absent (PERF-42): while it is
     -- merely not lazy-loaded yet, caching here would keep serving the
     -- fallback with no trigger to ever invalidate once it does load.
-    if not soft_require.available("nvim-web-devicons") then
+    -- The same for the one render of `:checkhealth ui`, which loads nothing.
+    if not (soft_require.probing or soft_require.available("nvim-web-devicons")) then
       icon_cache:put(cache_key, result)
     end
     return result.icon, result.color
