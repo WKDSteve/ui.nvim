@@ -150,7 +150,6 @@ describe(":UI modules", function()
     assert.has_no.errors(function()
       vim.cmd("UI modules")
     end)
-    vim.cmd("silent! fclose!")
   end)
 end)
 

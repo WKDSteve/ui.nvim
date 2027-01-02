@@ -123,7 +123,6 @@ describe(":UI variant / :UI variants", function()
     assert.has_no.errors(function()
       vim.cmd("UI variants")
     end)
-    vim.cmd("silent! fclose!")
   end)
 
   it(

@@ -54,8 +54,7 @@ Behavior since the move to composer verbs (2026-10-16):
 ```
 
 Lists every colorscheme `getcompletion("", "color")` finds — built-in and
-installed by any plugin manager — in a window, with `✓` marking the active one,
-which is under the cursor when the window opens. `q` or `<Esc>` closes it.
+installed by any plugin manager — with `✓` marking the active one.
 
 ### Toggle transparency
 
